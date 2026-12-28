@@ -15,7 +15,7 @@ export const basis = (overrides: Partial<PriceBasis["settings"]> = {}): PriceBas
   ],
   settings: {
     company_name: "", company_address: "", company_email: "", company_phone: "",
-    vat_rate: 8.1, minimum_amount: 0, room_height_limit_cm: 300, ...overrides,
+    vat_rate: 8.1, minimum_amount: 0, room_height_limit_cm: 300, offer_intro: "", offer_closing: "", offer_signatory: "", ...overrides,
   },
 });
 

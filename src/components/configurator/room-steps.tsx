@@ -66,7 +66,7 @@ export function RoomStep({ room, catalog, disabled, onChange }: RoomStepProps) {
       )}
       <ShapeFields shape={room.shape} disabled={disabled} onChange={(shape) => onChange({ shape })} />
 
-      <dl className="grid grid-cols-3 gap-3 rounded-lg bg-brand-soft px-4 py-3 tabular-nums">
+      <dl className="grid grid-cols-3 gap-3 rounded-lg bg-brand-soft px-4 py-3">
         {[["Fläche", `${formatNumber(metrics.area)} m²`], ["Umfang", `${formatNumber(metrics.perimeter)} m`], ["Ecken", String(metrics.corners)]].map(([term, value]) => (
           <div key={term}><dt className="text-sm text-muted">{term}</dt><dd className="text-lg font-semibold">{value}</dd></div>
         ))}

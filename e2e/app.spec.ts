@@ -146,7 +146,7 @@ test("Konfigurieren, speichern, anfragen, offerieren", async ({ page, browser })
     expect(await mailText(customer, "Deine Offerte ist bereit")).toContain(`/projekte/${id}/offerte`);
     await service().from("catalog_items").update({ price: 100 }).eq("code", "anfahrt");
     await page.goto(`/projekte/${id}/offerte`);
-    await expect(page.getByRole("heading", { name: "Offerte", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Offerte Nr\. \d{2}_\d{3,}$/ })).toBeVisible();
     expect(await rowTotal(page)).toBe(approved);
   } finally {
     await service().from("catalog_items").update({ price: 100 }).eq("code", "anfahrt");
@@ -234,7 +234,7 @@ test("Raum aus Fotos schätzen, korrigieren und übernehmen", async ({ page }) =
   await expect(page.getByText("Gespeichert")).toBeVisible();
   const id = page.url().split("/").pop();
   await page.goto(`/projekte/${id}/offerte`);
-  await expect(page.getByText("Geschätzte Masse sind vor der Bestellung vor Ort zu messen.")).toBeVisible();
+  await expect(page.getByText("Masse geschätzt, vor der Bestellung vor Ort zu messen")).toBeVisible();
 
   await page.goto(`/projekte/${id}`);
   await page.getByRole("button", { name: "Masse sind nachgemessen" }).click();
@@ -355,6 +355,45 @@ test("Nur Admins bestimmen neue Admins aus den Registrierten", async ({ page }) 
   await expect(registered.getByText("Niemand gefunden.")).toBeVisible();
 });
 
+test("Logo einfügen, hochladen und zurücksetzen", async ({ page, browser }) => {
+  await signIn(page, await createPerson("admin"));
+  await page.goto("/admin/einstellungen");
+  const current = page.getByAltText("Aktuelles Logo");
+  const standard = await current.getAttribute("src");
+  const saved = page.getByText("Neues Logo gespeichert");
+  const svg = (color: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#fff"/><rect x="50" y="50" width="300" height="60" fill="${color}"/></svg>`;
+  try {
+    // Einfügen aus der Zwischenablage
+    await page.evaluate((text) => {
+      const data = new DataTransfer();
+      data.items.add(new File([text], "logo.svg", { type: "image/svg+xml" }));
+      document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    }, svg("#123456"));
+    await expect(saved).toBeVisible();
+    await expect(current).toHaveAttribute("src", /\/firma\/logo-/);
+    const pasted = (await current.getAttribute("src"))!;
+    // Der weisse Rand ist weg.
+    await expect.poll(() => current.evaluate((image: HTMLImageElement) => image.naturalWidth / image.naturalHeight)).toBeCloseTo(5, 1);
+
+    const guest = await browser.newPage({ viewport: { width: 360, height: 740 } });
+    await guest.goto("/anmelden");
+    await expect(guest.locator("header img")).toHaveAttribute("src", pasted);
+    await guest.close();
+
+    // Hochladen; die bisherige Datei verschwindet.
+    await page.getByLabel("Logo: Datei wählen").setInputFiles({ name: "neu.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg("#aa0000")) });
+    await expect(current).not.toHaveAttribute("src", pasted);
+    const name = pasted.split("/").pop()!;
+    expect((await service().storage.from("firma").list("", { search: name })).data).toEqual([]);
+
+    await page.getByLabel("Logo: Datei wählen").setInputFiles({ name: "falsch.png", mimeType: "image/png", buffer: Buffer.from("kein Bild") });
+    await expect(page.getByText("kein lesbares Bild")).toBeVisible();
+  } finally {
+    await page.getByRole("button", { name: "Standardlogo verwenden" }).click();
+    await expect(current).toHaveAttribute("src", standard!);
+  }
+});
+
 test("Hilfe zeigt nur, was zur Rolle gehört", async ({ page, browser }) => {
   await signIn(page, await createPerson());
   await page.getByRole("link", { name: "Hilfe" }).click();
@@ -372,15 +411,24 @@ test("Hilfe zeigt nur, was zur Rolle gehört", async ({ page, browser }) => {
 });
 
 test("Smartphone ohne waagrechtes Scrollen", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
+  await page.setViewportSize({ width: 320, height: 640 });
   const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  await page.goto("/");
-  expect(await wide()).toBeLessThanOrEqual(0);
-  await signIn(page, await createPerson());
+  for (const path of ["/", "/anmelden", "/registrieren", "/bestaetigung"]) {
+    await page.goto(path);
+    expect(await wide(), path).toBeLessThanOrEqual(0);
+  }
+  await signIn(page, await createPerson("admin"));
   await newProject(page);
+  const project = new URL(page.url()).pathname;
   for (const name of ["Raum", "Decke", "Licht", "Extras", "Standort", "Dateien", "Kontakt"]) {
     await step(page, name);
     expect(await wide(), name).toBeLessThanOrEqual(0);
   }
   await expect(page.getByTestId("total")).toBeInViewport();
+  for (const path of [`${project}/offerte`, "/projekte", "/hilfe", "/konto", "/admin", "/admin/anfragen", "/admin/katalog", "/admin/einstellungen", "/admin/benutzer"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await wide(), path).toBeLessThanOrEqual(0);
+  }
+  await expect(page.getByRole("link", { name: "Benutzer", exact: true })).toBeInViewport({ ratio: 0.9 });
 });

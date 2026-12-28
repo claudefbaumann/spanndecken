@@ -92,7 +92,7 @@ function Editor({ project, basis, seenTotal, mail }: Props) {
       <div className="mb-5 space-y-3">
         <p className="text-sm text-muted">Hier gelten die aktuellen Preise aus dem Katalog. Passt du einen Ansatz an, gilt er in allen Räumen, aber nur für diese Offerte.</p>
         {seenTotal !== null && seenTotal !== calculation.total && <Notice>Der Kunde sieht zurzeit {formatRappen(seenTotal)}. Mit der Freigabe gilt {formatRappen(calculation.total)}.</Notice>}
-        {calculation.usesPlaceholders && <Notice>Einige Ansätze sind noch Platzhalter und keine echten Preise.</Notice>}
+        {calculation.usesPlaceholders && <Notice>Einige Ansätze sind noch Beispielpreise und keine echten Preise.</Notice>}
       </div>
       <PriceTable calculation={calculation} editPrice={(line) => {
         const item = byCode.get(line.code);
@@ -124,7 +124,7 @@ function Editor({ project, basis, seenTotal, mail }: Props) {
       <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
         {invalid ? <Button disabled>Offerte freigeben</Button> : (
           <ConfirmButton variant="primary" title="Offerte freigeben?" confirmLabel="Freigeben" action={() => releaseOffer({ ...input, expectedTotal: calculation.total })}
-            text={`Das Total von ${formatRappen(calculation.total)} wird mit allen heutigen Preisen abgelegt. Der Kunde ${mail.enabled ? "erhält eine E-Mail und " : ""}sieht danach die Offerte in der App.${calculation.usesPlaceholders ? " Achtung: Es sind noch Platzhalterpreise enthalten." : ""}`}>
+            text={`Das Total von ${formatRappen(calculation.total)} wird mit allen heutigen Preisen abgelegt. Der Kunde ${mail.enabled ? "erhält eine E-Mail und " : ""}sieht danach die Offerte in der App.${calculation.usesPlaceholders ? " Achtung: Es sind noch Beispielpreise enthalten." : ""}`}>
             Offerte freigeben
           </ConfirmButton>
         )}

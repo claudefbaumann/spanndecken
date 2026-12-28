@@ -28,13 +28,14 @@ export default async function Page({ params }: PageProps<"/admin/anfragen/[id]">
   const mailedAt = project.released_at && (await getReleaseMail(project.id, project.released_at));
   const details: [string, React.ReactNode][] = [
     ["Kunde", `${contact.firstName} ${contact.lastName}`.trim()],
-    ["Ort", `${site.zip} ${site.city}`.trim()],
+    ["Adresse", [site.street, `${site.zip} ${site.city}`.trim()].filter(Boolean).join(", ")],
     ["Telefon", contact.phone && <a className="underline underline-offset-4" href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a>],
     ["E-Mail", contact.email && <a className="break-all underline underline-offset-4" href={`mailto:${contact.email}`}>{contact.email}</a>],
     ["Kontakt erwünscht per", contact.via && channelLabels[contact.via]],
     ["Stockwerk", site.floor === 0 ? "Erdgeschoss" : String(site.floor)],
     ["Parkmöglichkeit", site.parking === null ? "keine Angabe" : site.parking ? "Ja" : "Nein"],
     ["Angefragt am", project.requested_at && formatDate(project.requested_at)],
+    ["Offertnummer", project.released_at && project.offer_number],
     ["Freigegeben am", project.released_at && formatDate(project.released_at)],
   ];
 

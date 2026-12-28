@@ -6,5 +6,5 @@
 
 ## 2. Betrieb
 - [x] 2.1 Migration einspielen und veröffentlichen
-- [ ] 2.2 SMTP-Zugang auf Vercel hinterlegen
+- [x] 2.2 SMTP-Zugang auf Vercel hinterlegen
 - [ ] 2.3 Zustellung in der produktiven Version prüfen

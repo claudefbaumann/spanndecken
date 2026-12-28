@@ -50,6 +50,16 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
     expect(Date.parse(data)).not.toBeNaN();
   });
 
+  it("zeigt das Logo allen und lässt es nur Admins ändern", async () => {
+    expect((await anon.from("branding").select("logo_path")).data).toHaveLength(1);
+    const values = { logo_path: null, logo_width: null, logo_height: null };
+    expect((await anon.from("branding").update(values).eq("id", true)).error?.code).toBe("42501");
+    expect((await anna.from("branding").update(values).eq("id", true).select()).data).toEqual([]);
+    expect((await admin.from("branding").update({ logo_path: "https://example.test/x.png" }).eq("id", true)).error?.code).toBe("23514");
+    const file = new Blob(["x"], { type: "image/png" });
+    for (const client of [anon, anna]) expect((await client.storage.from("firma").upload(`logo-${crypto.randomUUID()}.png`, file)).error).not.toBeNull();
+  });
+
   it("trennt die Projekte der Benutzer", async () => {
     expect((await beat.from("projects").select("id").eq("id", project)).data).toEqual([]);
     expect((await beat.from("projects").update({ title: "x" }).eq("id", project).select()).data).toEqual([]);
@@ -112,7 +122,7 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
 
   it("legt bei der Freigabe die dann gültigen Preise ab und sperrt die Offerte", async () => {
     const change = (client: SupabaseClient, values: object) =>
-      client.from("projects").update(values).eq("id", project).select("price_snapshot, price_overrides, requested_at, released_at").single();
+      client.from("projects").update(values).eq("id", project).select("price_snapshot, price_overrides, requested_at, released_at, offer_number").single();
     const { data: item } = await service.from("catalog_items")
       .insert({ code: `test-${crypto.randomUUID().slice(0, 8)}`, group: "extra", label: "Testposition", unit: "stk", price: 10, active: false, placeholder: true }).select("id, code").single();
     const setPrice = (price: number) => service.from("catalog_items").update({ price }).eq("id", item!.id);
@@ -130,6 +140,8 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
       await setPrice(20);
       const released = (await change(admin, { status: "offeriert", price_overrides: { matt: 77.5 } })).data!;
       expect(released.released_at).not.toBeNull();
+      expect(released.offer_number).toMatch(/^\d{2}_\d{3,}$/);
+      expect((await change(admin, { offer_number: "26_001" })).error?.code).toBe("42501");
       expect(stored(released, item!.code)).toMatchObject({ price: 20, placeholder: true });
       expect(stored(released, "matt")).toMatchObject({ price: 77.5, placeholder: false });
 
@@ -140,7 +152,9 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
         expect((await change(admin, values)).error?.code).toBe("42501");
       }
       expect((await change(admin, { status: "angefragt" })).data!.released_at).toBeNull();
-      expect(stored((await change(admin, { status: "offeriert" })).data!, item!.code)?.price).toBe(30);
+      const again = (await change(admin, { status: "offeriert" })).data!;
+      expect(stored(again, item!.code)?.price).toBe(30);
+      expect(again.offer_number).toBe(released.offer_number);
     } finally {
       await change(admin, { status: "angefragt" });
       await change(admin, { status: "entwurf" });

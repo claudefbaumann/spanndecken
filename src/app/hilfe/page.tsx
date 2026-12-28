@@ -62,10 +62,10 @@ function userTopics(measurement: boolean, mail: boolean): Topic[] {
   return [
     { id: "start", title: "In fünf Schritten zur Offerte", content: (
       <ol>
-        <li>Wähle unter <Link href="/projekte">Projekte</Link> «Neues Projekt» und gib ihm einen Namen.</li>
+        <li>Wähle unter <Link href="/projekte">Meine Projekte</Link> «Neues Projekt» und gib ihm einen Namen.</li>
         <li>Erfasse Form und Masse des Raums.</li>
         <li>Wähle Oberfläche, Farbe, Licht und Extras. Preis und 3D-Modell passen sich sofort an.</li>
-        <li>Ergänze Standort, Dateien und Kontakt.</li>
+        <li>Ergänze Standort, Dateien und Kontakt. Strasse und Ort erscheinen als Adresse auf der Offerte.</li>
         <li>Klicke auf «Offerte anfragen». Fehlt noch etwas, zeigt dir die App, was.</li>
       </ol>
     ) },
@@ -86,7 +86,7 @@ function userTopics(measurement: boolean, mail: boolean): Topic[] {
       </>
     ) }] : []),
     { id: "ansicht", title: "3D-Modell", content: <p>Ziehe das Modell mit der Maus oder dem Finger, um den Raum von allen Seiten anzusehen. Mit dem Mausrad oder zwei Fingern zoomst du. Leuchten und Einbauten verteilt die App automatisch, ihre genaue Lage wird später festgelegt.</p> },
-    { id: "preis", title: "Richtpreis", content: <p>Der Richtpreis steht immer unten und enthält die Mehrwertsteuer. «Aufschlüsselung» zeigt alle Positionen. Von dort öffnest du die Richtofferte, die du drucken oder als PDF sichern kannst. Sie ist unverbindlich, bis wir sie geprüft und freigegeben haben.</p> },
+    { id: "preis", title: "Richtpreis", content: <p>Der Richtpreis steht immer unten und enthält die Mehrwertsteuer. «Aufschlüsselung» zeigt alle Positionen. Von dort öffnest du die Richtofferte, die du drucken oder als PDF sichern kannst. Sie ist unverbindlich, bis wir sie geprüft und freigegeben haben. Dann erhält sie eine Offertnummer.</p> },
     { id: "ablauf", title: "Was nach der Anfrage passiert", content: (
       <>
         {statuses([
@@ -99,7 +99,7 @@ function userTopics(measurement: boolean, mail: boolean): Topic[] {
         <p>{mail && "Sobald die Offerte bereit ist, erhältst du eine E-Mail. "}Annehmen oder ablehnen kannst du sie nicht in der App. Melde dich dafür direkt bei uns.</p>
       </>
     ) },
-    { id: "verwalten", title: "Projekte kopieren und löschen", content: <p>In der Projektliste kopierst du ein Projekt samt Räumen, zum Beispiel für eine Variante. Dateien werden nicht kopiert. Löschen kannst du nur Entwürfe, und zwar endgültig.</p> },
+    { id: "verwalten", title: "Projekte kopieren und löschen", content: <p>Unter <Link href="/projekte">Meine Projekte</Link> kopierst du ein Projekt samt Räumen, zum Beispiel für eine Variante. Dateien werden nicht kopiert. Löschen kannst du nur Entwürfe, und zwar endgültig.</p> },
     { id: "konto", title: "Konto und Passwort", content: <p>Unter <Link href="/konto">Konto</Link> änderst du deinen Namen und dein Passwort und meldest dich auf dem Smartphone ab. Andere Benutzer sehen deine Projekte nicht, nur wir als Anbieter.</p> },
   ];
 }
@@ -113,7 +113,7 @@ function adminTopics(mail: boolean): Topic[] {
           <li>Öffne die Anfrage und kontrolliere Kontakt, Räume, Dateien und Positionen.</li>
           <li>Über «Konfiguration anpassen» änderst du Räume, Mengen oder Ausführung.</li>
           <li>In der Tabelle passt du einzelne Ansätze an. Sie gelten in allen Räumen, aber nur für diese Offerte.</li>
-          <li>Mit «Offerte freigeben» werden alle heutigen Preise mit der Offerte abgelegt.{mail && " Der Kunde erhält eine E-Mail."}</li>
+          <li>Mit «Offerte freigeben» werden alle heutigen Preise und Texte mit der Offerte abgelegt, und sie erhält ihre Nummer.{mail && " Der Kunde erhält eine E-Mail."}</li>
         </ol>
         <p>Statt freizugeben, kannst du die Anfrage dem Kunden zur Bearbeitung zurückgeben oder ablehnen.</p>
       </>
@@ -135,8 +135,18 @@ function adminTopics(mail: boolean): Topic[] {
         </ul>
       </>
     ) },
-    { id: "alle-projekte", title: "Alle Projekte", content: <p>Unter <Link href="/admin">Projekte</Link> findest du die Projekte aller Benutzer und filterst sie nach Status. Hier stehen auch angenommene und abgelehnte Offerten. Admins können Projekte in jedem Status löschen.</p> },
-    { id: "einstellungen", title: "Einstellungen", content: <p>Unter <Link href="/admin/einstellungen">Einstellungen</Link> siehst du das Logo und pflegst die Firmenangaben im Kopf der Offerte, den Mehrwertsteuersatz, den Mindestbetrag und die Raumhöhe, ab der ein Zuschlag gilt.</p> },
+    { id: "alle-projekte", title: "Alle Projekte", content: <p>In der Verwaltung unter <Link href="/admin">Projekte</Link> findest du die Projekte aller Benutzer und filterst sie nach Status. Hier stehen auch angenommene und abgelehnte Offerten. Admins können Projekte in jedem Status löschen.</p> },
+    { id: "einstellungen", title: "Einstellungen", content: (
+      <>
+        <p>Unter <Link href="/admin/einstellungen">Einstellungen</Link> pflegst du:</p>
+        <ul>
+          <li><strong>Logo:</strong> Lade ein Bild hoch, ziehe es hinein oder kopiere es und drücke Ctrl+V oder Cmd+V. Ein weisser Hintergrund wird entfernt. Das neue Logo gilt sofort überall, auch auf früheren Offerten.</li>
+          <li><strong>Firma:</strong> Name, Adresse, Telefon und E-Mail im Briefkopf der Offerte. Der Ort beim Datum stammt aus der letzten Zeile der Adresse.</li>
+          <li><strong>Kalkulation:</strong> Mehrwertsteuersatz, Mindestbetrag und die Raumhöhe, ab der ein Zuschlag gilt.</li>
+          <li><strong>Texte der Offerte:</strong> Einleitung, Schlusstext und Unterschrift. Freigegebene Offerten behalten ihre Texte.</li>
+        </ul>
+      </>
+    ) },
     { id: "admins", title: "Administratoren bestimmen", content: <p>Neue Admins müssen sich zuerst selbst registrieren. Danach suchst du sie unter <Link href="/admin/benutzer">Benutzer</Link> in der Liste der Registrierten und wählst «Zum Admin machen». Mindestens ein Admin bleibt immer bestehen.</p> },
   ];
 }

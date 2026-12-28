@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Projekte verwalten
-Benutzer MUST eigene Projekte anlegen, öffnen, umbenennen, duplizieren und löschen können.
+Benutzer MUST eigene Projekte anlegen, öffnen, umbenennen, duplizieren und löschen können. Der Bereich mit den eigenen Projekten heisst «Meine Projekte», jener der Verwaltung mit den Projekten aller Benutzer «Projekte».
 
 #### Scenario: Löschen
 - **WHEN** ein Benutzer ein Projekt löschen will

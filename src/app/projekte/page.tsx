@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { requireUser } from "@/lib/data";
 import { projectRows } from "@/lib/project-rows";
 
-export const metadata: Metadata = { title: "Projekte" };
+export const metadata: Metadata = { title: "Meine Projekte" };
 
 export default async function Page() {
   const { user } = await requireUser();
@@ -28,7 +28,7 @@ export default async function Page() {
         ) : (
           <>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-              <h1 className="text-3xl font-semibold tracking-tight">Projekte</h1>
+              <h1 className="text-3xl font-semibold tracking-tight">Meine Projekte</h1>
               {create}
             </div>
             <ProjectList rows={rows} />

@@ -82,6 +82,9 @@ const settingsInput = z.strictObject({
   vat_rate: z.number().min(0).max(30, "MWST-Satz zwischen 0 und 30 % angeben"),
   minimum_amount: z.number().min(0).max(1_000_000),
   room_height_limit_cm: z.number().int().min(200, "Grenzwert zwischen 200 und 1000 cm angeben").max(1000, "Grenzwert zwischen 200 und 1000 cm angeben"),
+  offer_intro: z.string().trim().max(1000),
+  offer_closing: z.string().trim().max(1000),
+  offer_signatory: z.string().trim().max(120),
 });
 
 export async function updateSettings(input: z.input<typeof settingsInput>): Promise<Result> {

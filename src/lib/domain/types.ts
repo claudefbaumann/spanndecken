@@ -41,6 +41,10 @@ export const catalogItemSchema = z.object({
 });
 export type CatalogItem = z.infer<typeof catalogItemSchema>;
 
+/** Gleich wie in der Datenbank; gilt für Offerten, die vor der Einführung dieser Texte abgelegt wurden. */
+const offerIntro = "Vielen Dank für Ihre Anfrage. Gerne offerieren wir Ihnen die folgenden Arbeiten:";
+const offerClosing = "Wir würden uns freuen, diesen Auftrag für Sie auszuführen. Bei Fragen sind wir gerne für Sie da.";
+
 export const settingsSchema = z.object({
   company_name: z.string(),
   company_address: z.string(),
@@ -49,6 +53,9 @@ export const settingsSchema = z.object({
   vat_rate: z.coerce.number(),
   minimum_amount: z.coerce.number(),
   room_height_limit_cm: z.number(),
+  offer_intro: z.string().default(offerIntro),
+  offer_closing: z.string().default(offerClosing),
+  offer_signatory: z.string().default(""),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -105,6 +112,7 @@ export const contactChannels = ["mail", "telefon", "termin"] as const;
 export const projectConfigSchema = z.strictObject({
   v: z.literal(1),
   site: z.strictObject({
+    street: z.string().max(120).default(""),
     zip: z.string().max(10),
     city: z.string().max(80),
     floor: z.number().int().min(-10).max(100),

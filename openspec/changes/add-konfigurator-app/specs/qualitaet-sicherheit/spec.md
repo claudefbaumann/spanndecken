@@ -8,7 +8,7 @@ Die App MUST sich an WCAG 2.2 Stufe AA ausrichten: vollständige Tastaturbedienu
 - **THEN** kann sie ein Projekt anlegen, konfigurieren und anfragen
 
 ### Requirement: Mobil nutzbar
-Die App MUST ab 360 px Breite ohne waagrechtes Scrollen der Seite bedienbar sein.
+Die App MUST ab 320 px Breite ohne waagrechtes Scrollen der Seite bedienbar sein.
 
 #### Scenario: Smartphone
 - **WHEN** der Konfigurator auf einem Smartphone geöffnet wird

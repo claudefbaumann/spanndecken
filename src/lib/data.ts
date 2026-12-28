@@ -59,6 +59,7 @@ const projectSchema = z.object({
   price_overrides: priceOverridesSchema,
   requested_at: z.string().nullable(),
   released_at: z.string().nullable(),
+  offer_number: z.string().nullable(),
   version: z.number(),
   created_at: z.string(),
   updated_at: z.string(),
@@ -101,7 +102,7 @@ export async function listProjects(scope: "own" | "all", statuses?: ProjectStatu
   const { supabase, user } = scope === "all" ? await requireAdmin() : await requireUser();
   let query = supabase
     .from("projects")
-    .select("id, title, status, updated_at, config, price_snapshot, price_overrides, requested_at, released_at, owner:profiles(email, full_name)")
+    .select("id, title, status, updated_at, config, price_snapshot, price_overrides, requested_at, released_at, offer_number, owner:profiles(email, full_name)")
     .order("updated_at", { ascending: false })
     .limit(500);
   if (scope === "own") query = query.eq("owner_id", user.id);
@@ -110,7 +111,12 @@ export async function listProjects(scope: "own" | "all", statuses?: ProjectStatu
   if (error) throw new Error("Projekte konnten nicht geladen werden", { cause: error });
   const row = projectSchema.omit({ owner_id: true, version: true, created_at: true })
     .extend({ owner: z.object({ email: z.string(), full_name: z.string() }).nullable() });
-  return z.array(row).parse(data);
+  // Ein einzelnes unlesbares Projekt darf nicht die ganze Liste sperren.
+  return data.flatMap((entry) => {
+    const parsed = row.safeParse(entry);
+    if (!parsed.success) console.error("Projekt nicht lesbar:", entry.id, parsed.error.issues[0]?.path.join("."));
+    return parsed.success ? [parsed.data] : [];
+  });
 }
 
 export async function countOpenRequests() {
@@ -129,3 +135,14 @@ export async function getReleaseMail(projectId: string, releasedAt: string) {
   if (error) throw new Error("Mailprotokoll konnte nicht geladen werden", { cause: error });
   return data ? (data.created_at as string) : null;
 }
+
+export type Branding = { url: string; width: number; height: number } | null;
+
+/** Hochgeladenes Logo, auch vor der Anmeldung lesbar. Bei einem Fehler gilt das mitgelieferte. */
+export const getBranding = cache(async (): Promise<Branding> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("branding").select("logo_path, logo_width, logo_height").maybeSingle();
+  if (error) console.error("Logo nicht lesbar:", error.message);
+  if (!data?.logo_path) return null;
+  return { url: supabase.storage.from("firma").getPublicUrl(data.logo_path).data.publicUrl, width: data.logo_width, height: data.logo_height };
+});

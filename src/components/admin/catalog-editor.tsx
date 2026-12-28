@@ -6,7 +6,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, Check, GripVertical, Plus } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { addCatalogItem, reorderCatalog, updateCatalogItem, type CatalogInput } from "@/actions/admin";
-import { Button, Notice, parseNumber, PriceInput } from "@/components/ui/controls";
+import { Button, parseNumber, PriceInput } from "@/components/ui/controls";
 import { inputClass } from "@/components/ui/controls-class";
 import { finishes, priceUnits, symbols, unitLabels, type CatalogGroup, type CatalogItem, type Finish, type PriceUnit, type SymbolKind } from "@/lib/domain/types";
 
@@ -28,11 +28,9 @@ const symbolLabels: Record<SymbolKind, string> = {
 };
 
 export function CatalogEditor({ catalog }: { catalog: CatalogItem[] }) {
-  const placeholders = catalog.filter((item) => item.placeholder).length;
   return (
     <div className="space-y-10">
       <p className="max-w-prose text-muted">Änderungen gelten sofort für alle Entwürfe. Freigegebene Offerten behalten ihre Preise. Mit den Pfeilen im Preisfeld änderst du einen Ansatz um einen Franken.</p>
-      {placeholders > 0 && <Notice>{placeholders === 1 ? "1 Eintrag hat" : `${placeholders} Einträge haben`} noch einen Beispielpreis. Sobald du einen Ansatz änderst und speicherst, gilt er als echter Preis.</Notice>}
       {groups.map((group) => <Group key={group.id} group={group} items={catalog.filter((item) => item.group === group.id)} />)}
     </div>
   );

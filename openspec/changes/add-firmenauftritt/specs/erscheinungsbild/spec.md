@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Logo
-Die App MUST das unveränderte Logo der Spanndecke Schweiz GmbH in der Kopfzeile und auf der Richtofferte zeigen.
+Die App MUST das Logo der Firma in der Kopfzeile und auf der Richtofferte zeigen.
 
 #### Scenario: Smartphone
 - **WHEN** die App auf einem schmalen Bildschirm geöffnet wird
-- **THEN** steht in der Kopfzeile das «S» aus dem Logo, damit die Navigation Platz hat
+- **THEN** steht das Logo in der Kopfzeile über der Navigation
 
 #### Scenario: Richtofferte drucken
 - **WHEN** die Richtofferte gedruckt wird
@@ -19,7 +19,7 @@ Die App MUST die Farben der Firmenwebsite verwenden und dabei für Text einen Ko
 - **THEN** ist er anthrazit und nicht weiss
 
 ### Requirement: Logo in den Einstellungen
-Die Einstellungen MUST das Logo freigestellt auf weissem Hintergrund bei den Firmenangaben zeigen, so wie es auf der Offerte erscheint.
+Die Einstellungen MUST das Logo freigestellt auf weissem Hintergrund zeigen, wie auf der Offerte, und auf Gold, wie in der Kopfzeile.
 
 #### Scenario: Einstellungen öffnen
 - **WHEN** ein Admin die Einstellungen öffnet

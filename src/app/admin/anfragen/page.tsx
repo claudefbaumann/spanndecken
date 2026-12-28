@@ -34,7 +34,7 @@ function Section({ title, empty, rows, when }: { title: string; empty: string; r
                 <h3 className="truncate text-lg font-medium"><Link href={`/admin/anfragen/${row.id}`} className="after:absolute after:inset-0">{row.title}</Link></h3>
                 <p className="truncate text-sm text-muted">{[row.customer, row.place, row.rooms === 1 ? "1 Raum" : `${row.rooms} Räume`, when(row)].filter(Boolean).join(" · ")}</p>
               </div>
-              <span className="ml-auto font-medium tabular-nums">{formatRappen(row.total)}</span>
+              <span className="ml-auto font-medium">{formatRappen(row.total)}</span>
             </li>
           ))}
         </ul>

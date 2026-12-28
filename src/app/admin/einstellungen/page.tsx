@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
+import { LogoEditor } from "@/components/admin/logo-editor";
 import { SettingsForm } from "@/components/admin/settings-form";
+import { Logo } from "@/components/brand";
 import { Notice } from "@/components/ui/controls";
-import { getPriceBasis, requireAdmin } from "@/lib/data";
+import { getBranding, getPriceBasis, requireAdmin } from "@/lib/data";
 import { mailConfig, photoMeasurementEnabled } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Einstellungen" };
 
 export default async function Page() {
   await requireAdmin();
-  const { settings } = await getPriceBasis();
+  const [{ settings }, logo] = await Promise.all([getPriceBasis(), getBranding()]);
   const mailEnabled = mailConfig() !== null;
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
+      <LogoEditor custom={logo !== null}>
+        <div className="flex justify-center bg-white px-6 py-8"><Logo logo={logo} alt="Aktuelles Logo" className="h-auto max-h-40 w-auto max-w-[min(16rem,100%)] object-contain" /></div>
+        <div className="flex items-center gap-3 bg-gold px-4 py-2 text-sm"><Logo logo={logo} alt="" className="h-9 w-auto max-w-40 object-contain object-left" /><span className="ml-auto">So steht es in der Kopfzeile</span></div>
+      </LogoEditor>
       <SettingsForm settings={settings} />
       <section className="max-w-xl">
         <h2 className="mb-2 text-lg font-semibold">E-Mails zu Offerten</h2>

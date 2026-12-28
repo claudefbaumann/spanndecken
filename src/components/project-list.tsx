@@ -58,7 +58,7 @@ export function ProjectList({ rows, admin = false }: { rows: ProjectRow[]; admin
               </p>
             </div>
             <StatusBadge status={row.status} />
-            <span className="ml-auto text-right font-medium tabular-nums sm:w-36">{formatRappen(row.total)}</span>
+            <span className="ml-auto text-right font-medium sm:w-36">{formatRappen(row.total)}</span>
             <div className="relative z-10 flex">
               {!admin && (
                 <Button variant="ghost" className="px-3" aria-label={`${row.title} duplizieren`} disabled={pending}

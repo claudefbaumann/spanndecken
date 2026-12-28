@@ -100,7 +100,7 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
 
   return (
     <main id="inhalt" className="lg:grid lg:h-[calc(100dvh-3.75rem)] lg:grid-cols-[minmax(0,1fr)_30rem]">
-      <Viewer room={room} catalog={basis.catalog} motifUrl={motif} className="h-[42dvh] max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:max-h-96 lg:h-full" />
+      <Viewer room={room} catalog={basis.catalog} motifUrl={motif} className="h-[36dvh] min-h-60 sm:h-[42dvh] max-lg:max-h-96 max-lg:tall:sticky max-lg:top-0 max-lg:z-20 lg:h-full" />
 
       <div className="flex min-h-0 flex-col border-line bg-paper lg:border-l">
         <div className="border-b border-line bg-surface px-4 pb-2 pt-4 sm:px-6">
@@ -109,7 +109,7 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
             <StatusBadge status={project.status} />
           </div>
           <div className="mt-1 min-h-6"><SaveIndicator state={state} readOnly={readOnly} onRetry={flush} /></div>
-          <nav aria-label="Schritte" className="-mx-1 mt-2 flex gap-0.5 overflow-x-auto pb-1">
+          <nav aria-label="Schritte" className="tab-strip -mx-1 mt-2 flex gap-0.5 overflow-x-auto pb-1">
             {steps.map((s) => (
               <button key={s.id} type="button" aria-current={s.id === step ? "step" : undefined} onClick={() => setStep(s.id)}
                 className="min-h-11 shrink-0 rounded-md px-2 text-sm font-medium text-muted -outline-offset-2 hover:bg-brand-soft hover:text-ink aria-[current]:bg-brand aria-[current]:text-white">
@@ -120,7 +120,7 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
           </nav>
         </div>
 
-        <div ref={panel} tabIndex={-1} role="group" aria-label={steps[stepIndex].label} className="flex-1 scroll-mt-[42dvh] space-y-6 px-4 py-6 outline-none sm:px-6 lg:overflow-y-auto">
+        <div ref={panel} tabIndex={-1} role="group" aria-label={steps[stepIndex].label} className="flex-1 scroll-mt-[36dvh] sm:scroll-mt-[42dvh] space-y-6 px-4 py-6 outline-none sm:px-6 lg:overflow-y-auto">
           {readOnly && (
             <Notice>
               {project.status === "angefragt" ? "Dieses Projekt ist angefragt und darum schreibgeschützt. Ziehe die Anfrage zurück, um es zu ändern." : isAdmin ? "Die Preise dieser Offerte sind abgelegt. Nimm die Freigabe zurück, um sie zu ändern."
@@ -181,6 +181,7 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
 
           {step === "standort" && (
             <div className="space-y-5">
+              <TextField label="Strasse und Nummer" optional autoComplete="street-address" maxLength={120} value={config.site.street} disabled={readOnly} onChange={(event) => patchSite({ street: event.target.value })} />
               <div className="grid grid-cols-[7rem_1fr] gap-4">
                 <TextField label="PLZ" inputMode="numeric" autoComplete="postal-code" maxLength={4} value={config.site.zip} disabled={readOnly}
                   error={issueFor("zip") ?? (config.site.zip.length === 4 && !isValidZip(config.site.zip) ? "Ungültige PLZ" : undefined)}
@@ -233,7 +234,7 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
           {nextStep && <Button variant="secondary" className="w-full" onClick={() => goTo(nextStep.id)}>Weiter zu {nextStep.label}</Button>}
         </div>
 
-        <footer className="sticky bottom-0 z-20 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:static">
+        <footer className="tall:sticky bottom-0 z-20 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:static">
           {calculation.usesPlaceholders && <p className="mb-2 rounded-md bg-notice px-2.5 py-1 text-sm text-notice-ink">Beispielpreise, keine echten Ansätze</p>}
           {statusError && <p role="alert" className="mb-2 text-sm text-danger">{statusError}</p>}
           <div className="flex items-end justify-between gap-3">
@@ -262,7 +263,7 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
           <h2 className="text-2xl font-semibold tracking-tight">Aufschlüsselung</h2>
           <Button variant="ghost" className="-mr-2 -mt-1 px-3" aria-label="Schliessen" onClick={() => details.current?.close()}><X size={20} aria-hidden /></Button>
         </div>
-        {calculation.usesPlaceholders && <div className="mb-5"><Notice>Beispielpreise: Die Ansätze sind Platzhalter und keine echten Preise.</Notice></div>}
+        {calculation.usesPlaceholders && <div className="mb-5"><Notice>Beispielpreise, keine echten Ansätze.</Notice></div>}
         <PriceTable calculation={calculation} />
         <Link href={`/projekte/${project.id}/offerte`} className={buttonClass("secondary", "mt-6")}
           onClick={openAfterSaving(`/projekte/${project.id}/offerte`)}>

@@ -68,7 +68,7 @@ export function NumberField({ value, onChange, min, max, decimals = 0, nullable,
   return (
     <Field {...field} error={(draft !== null && problem) || field.error}>
       {(props) => (
-        <input {...props} className={`${inputClass} tabular-nums ${field.suffix ? "pr-12" : ""}`} inputMode={decimals ? "decimal" : "numeric"}
+        <input {...props} className={`${inputClass} ${field.suffix ? "pr-12" : ""}`} inputMode={decimals ? "decimal" : "numeric"}
           value={shown} disabled={disabled} placeholder={placeholder} autoComplete="off"
           onChange={(event) => update(event.target.value)}
           onBlur={() => { setDraft(null); setProblem(undefined); }} />
@@ -87,7 +87,7 @@ export function PriceInput({ label, value, onChange }: { label: string; value: s
   return (
     <div className="-my-[3px] flex h-[3.125rem] w-24 sm:w-32 overflow-hidden rounded-lg border border-control bg-surface has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand">
       <input aria-label={label} aria-invalid={parsed === null || parsed < 0 ? true : undefined} inputMode="decimal" autoComplete="off" value={value}
-        className="w-0 flex-1 px-2 text-right text-base tabular-nums outline-none aria-invalid:text-danger"
+        className="w-0 flex-1 px-2 text-right text-base outline-none aria-invalid:text-danger"
         onChange={(event) => onChange(event.target.value)} onFocus={(event) => event.target.select()}
         onKeyDown={(event) => {
           if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
@@ -116,7 +116,7 @@ export function QuantityField({ label, unit, value, onChange, step, decimals, ma
       <div className="flex shrink-0 items-center gap-2">
         <div className={`flex overflow-hidden rounded-lg border bg-surface ${value > 0 ? "border-brand" : "border-control"}`}>
           <button type="button" className={side} disabled={disabled || value <= 0} aria-label={`${label} verringern`} onClick={() => set(value - step)}>−</button>
-          <input id={id} className="w-14 text-center text-base tabular-nums -outline-offset-2 disabled:text-muted" inputMode={decimals ? "decimal" : "numeric"}
+          <input id={id} className="w-14 text-center text-base -outline-offset-2 disabled:text-muted" inputMode={decimals ? "decimal" : "numeric"}
             aria-describedby={`${id}-unit`} autoComplete="off" disabled={disabled} value={draft ?? String(value)}
             onFocus={(event) => event.target.select()} onBlur={() => setDraft(null)}
             onChange={(event) => {

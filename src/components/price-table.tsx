@@ -20,7 +20,7 @@ export function PriceTable({ calculation, editPrice }: { calculation: Calculatio
               </span>
             )}
           </h3>
-          <table className="mt-2 w-full border-collapse text-sm tabular-nums">
+          <table className="mt-2 w-full border-collapse text-sm">
             <thead className="text-left text-muted">
               <tr className="border-b border-line">
                 <th scope="col" className="py-1.5 pr-2 font-normal">Position</th>
@@ -48,7 +48,7 @@ export function PriceTable({ calculation, editPrice }: { calculation: Calculatio
           </table>
         </section>
       ))}
-      <dl className="ml-auto max-w-xs space-y-1 break-inside-avoid border-t-2 border-ink pt-3 tabular-nums">
+      <dl className="ml-auto max-w-xs space-y-1 break-inside-avoid border-t-2 border-ink pt-3">
         <div className="flex justify-between"><dt>Total ohne MWST</dt><dd>{formatRappen(calculation.net)}</dd></div>
         <div className="flex justify-between text-muted"><dt>MWST {formatNumber(calculation.vatRate)} %, gerundet</dt><dd>{formatRappen(calculation.vat)}</dd></div>
         <div className="flex justify-between text-lg font-semibold"><dt>Total inkl. MWST</dt><dd>{formatRappen(calculation.total)}</dd></div>
