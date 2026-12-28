@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["fra1"],
+  "schedules": {
+    "supabase-wachhalten": {
+      "schedule": "0 */4 * * *",
+      "path": "/api/wachhalten",
+      "requestMethod": "GET"
+    }
+  }
+}

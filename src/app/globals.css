@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  /* Farben von spanndecke-schweiz.ch: Gold, Anthrazit und Creme. Auf Gold nur Anthrazit, Weiss ist zu kontrastarm. */
+  --color-gold: #b59626;
+  --color-gold-hover: #c3a433;
+  --color-paper: #f9f6ef;
+  --color-surface: #ffffff;
+  --color-ink: #303030;
+  --color-muted: #5f5b52;
+  --color-line: #e2dccd;
+  --color-control: #8a8577;
+  --color-brand: #303030;
+  --color-brand-hover: #4a4844;
+  --color-brand-soft: #f1ebda;
+  --color-glow: #b59626;
+  --color-notice: #fde9cf;
+  --color-notice-ink: #6b3a06;
+  --color-danger: #a8321f;
+  --color-danger-soft: #fbeae6;
+  /* Offerte wie ein klassischer Geschäftsbrief; Ziffern sind in diesen Schriften gleich breit. */
+  --font-offer: Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Genug Höhe für feste Leisten; auf einem quer gehaltenen Smartphone nähmen sie fast den ganzen Bildschirm ein. */
+@custom-variant tall (@media (min-height: 32rem));
+
+/* Auslaufender Rand als Zeichen, dass sich die Leiste seitlich schieben lässt. */
+@utility tab-strip {
+  @media (width < 40rem) {
+    padding-right: 1.5rem;
+    mask-image: linear-gradient(to left, transparent, black 2rem);
+  }
+}
+
+@layer base {
+  html { color-scheme: light; scroll-padding-top: 5rem; }
+  body { background: var(--color-paper); color: var(--color-ink); }
+  h1, h2, h3 { text-wrap: balance; }
+  button:not(:disabled), [role="button"], summary, label:has(input) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  dialog::backdrop { background: rgb(30 30 30 / 0.55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 18mm 28mm;
+    @top-right { content: "Seite " counter(page) " von " counter(pages); font: bold 9pt Arial, sans-serif; vertical-align: bottom; padding-bottom: 2mm; }
+  }
+  body { background: white; }
+}
