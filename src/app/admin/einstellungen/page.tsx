@@ -13,7 +13,7 @@ export default async function Page() {
     <div className="space-y-8">
       <SettingsForm settings={settings} />
       <section className="max-w-xl">
-        <h2 className="mb-2 text-lg font-semibold">Masse aus Fotos schätzen</h2>
+        <h2 className="mb-2 text-lg font-semibold">Masse aus Plan oder Fotos</h2>
         <Notice tone={photoMeasurementEnabled() ? "success" : "notice"}>
           {photoMeasurementEnabled()
             ? "Eingeschaltet. Höchstens 10 Auswertungen pro Person und 50 insgesamt innert 24 Stunden."

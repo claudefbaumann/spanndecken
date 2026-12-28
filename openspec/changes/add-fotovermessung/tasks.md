@@ -7,5 +7,5 @@
 
 ## 2. Betrieb
 - [x] 2.1 Dienst und Kostenträger klären: vorerst ohne KI, Funktion bleibt ausgeblendet
-- [ ] 2.2 Sobald gewünscht: `ANTHROPIC_API_KEY` auf Vercel setzen
+- [x] 2.2 Sobald gewünscht: `ANTHROPIC_API_KEY` auf Vercel setzen
 - [ ] 2.3 Genauigkeit an echten Fotos mit bekannten Massen prüfen

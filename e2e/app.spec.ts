@@ -166,8 +166,9 @@ test("Raum aus Fotos schätzen, korrigieren und übernehmen", async ({ page }) =
   await signIn(page, await createPerson());
   await newProject(page);
   const start = await total(page);
-  await page.getByRole("button", { name: "Masse aus Fotos schätzen" }).click();
-  const dialog = page.getByRole("dialog", { name: /Masse aus Fotos|Vorschlag/ });
+  await page.getByRole("button", { name: "Masse aus Plan oder Fotos" }).click();
+  const dialog = page.getByRole("dialog", { name: /Masse aus Plan|Vorschlag/ });
+  await dialog.getByText("Fotos", { exact: true }).click();
 
   await dialog.getByRole("button", { name: "Fotos auswerten" }).click();
   await expect(dialog.getByText("Es fehlt noch: mindestens ein Foto")).toBeVisible();
@@ -201,7 +202,39 @@ test("Raum aus Fotos schätzen, korrigieren und übernehmen", async ({ page }) =
 
   await page.goto(`/projekte/${id}`);
   await page.getByRole("button", { name: "Masse sind nachgemessen" }).click();
-  await expect(page.getByText("Die Masse sind aus Fotos geschätzt.")).toBeHidden();
+  await expect(page.getByText("Die Masse stammen aus einem Plan")).toBeHidden();
+});
+
+test("Raum aus einem Plan ablesen", async ({ page }) => {
+  await signIn(page, await createPerson());
+  await newProject(page);
+  await page.getByRole("button", { name: "Masse aus Plan oder Fotos" }).click();
+  const dialog = page.getByRole("dialog", { name: /Masse aus Plan|Vorschlag/ });
+  const evaluate = dialog.getByRole("button", { name: "Plan auswerten" });
+  const upload = dialog.getByLabel("Grundriss: Dateien wählen");
+
+  await evaluate.click();
+  await expect(dialog.getByText("Es fehlt noch: ein Plan als PDF, JPG oder PNG, deine Zustimmung.")).toBeVisible();
+
+  await upload.setInputFiles({ name: "plansatz.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(9_000, "%PDF-1.4 ") });
+  await expect(dialog.getByRole("link", { name: "plansatz.pdf" })).toBeVisible();
+  await dialog.getByRole("checkbox").check();
+  await evaluate.click();
+  await expect(dialog.getByText("Dieses PDF ist zu umfangreich.")).toBeVisible();
+
+  await upload.setInputFiles({ name: "eg.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
+  await expect(dialog.getByRole("radio", { name: "eg.pdf" })).toBeChecked();
+  await evaluate.click();
+  await expect(dialog.getByText("mehrere Räume: Wohnen und Küche")).toBeVisible();
+
+  await upload.setInputFiles({ name: "eg.png", mimeType: "image/png", buffer: await page.screenshot({ type: "png" }) });
+  await expect(dialog.getByRole("radio", { name: "eg.png" })).toBeChecked();
+  await dialog.getByLabel("Welcher Raum?").fill("Wohnen");
+  await evaluate.click();
+  await expect(dialog.getByText("Aus dem Plan gelesen, Seitenlängen auf etwa ± 1 % genau")).toBeVisible();
+  await dialog.getByRole("button", { name: "Masse übernehmen" }).click();
+  await expect(page.getByRole("definition").filter({ hasText: /^20.52 m²$/ })).toBeVisible();
+  await expect(page.getByText("Die Masse stammen aus einem Plan")).toBeVisible();
 });
 
 test("Admin pflegt Katalog", async ({ page }) => {

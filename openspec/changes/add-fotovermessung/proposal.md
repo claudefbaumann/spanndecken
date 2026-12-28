@@ -19,11 +19,12 @@ Keine.
 
 ## Grenzen
 - Fotos ergeben eine Schätzung für den Richtpreis und kein Mass für die Bestellung der Decke.
-- Ein bemasster Grundriss und ein Raumscan werden nicht ausgewertet; beides war ein Vorschlag und ist nicht bestellt.
+- Ein Raumscan wird nicht ausgewertet. Der Grundriss folgt in `add-planvermessung`.
 
 ## Entscheide
 - Der Auftraggeber startet vorerst ohne KI-Dienst (28.12.2026). Die Funktion ist gebaut und bleibt ausgeblendet, bis ein
-  Schlüssel für die Claude API hinterlegt ist. So entstehen keine Kosten.
+  Schlüssel für die Claude API hinterlegt ist. So entstehen keine Kosten. Abgelöst durch
+  `add-planvermessung`: Die Vermassung soll nun zum Einsatz kommen.
 
 ## Offene Fragen
 - Genügen 10 Auswertungen pro Benutzer und 50 insgesamt in 24 Stunden? Annahme: ja, zum Schutz vor hohen Kosten.

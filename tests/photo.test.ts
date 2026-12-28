@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { roomMetrics } from "@/lib/domain/geometry";
-import { applyProposal, toProposal, type Estimate } from "@/lib/domain/photo";
+import { applyProposal, measurementRequestSchema, toProposal, type Estimate } from "@/lib/domain/photo";
 import { newRoom } from "@/lib/domain/project";
 import { roomSchema, type CatalogItem } from "@/lib/domain/types";
 
@@ -52,6 +52,14 @@ describe("Vorschlag aus Fotos", () => {
     const { estimated, ...old } = newRoom(catalog, "Raum 1");
     expect(estimated).toBe(false);
     expect(roomSchema.parse({ ...old, surface: "matt", color: "weiss", height: "h25" }).estimated).toBe(false);
+  });
+
+  it("verlangt nur bei Fotos ein Referenzmass", () => {
+    const id = crypto.randomUUID();
+    const valid = (request: object) => measurementRequestSchema.safeParse({ references: [], consent: true, ...request }).success;
+    expect(valid({ source: "photos", roomId: id })).toBe(false);
+    expect(valid({ source: "plan", fileId: id, roomName: "" })).toBe(true);
+    expect(valid({ source: "plan", fileId: id, roomName: "", consent: false })).toBe(false);
   });
 
   it("ist ohne Schlüssel ausgeschaltet", async () => {

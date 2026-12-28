@@ -8,6 +8,9 @@ const estimate = {
 };
 const unusable = { ...estimate, usable: false, problem: "Das Referenzmass ist auf keinem Foto zu sehen.", lamps: [] };
 
+const planEstimate = { ...estimate, shape: "rect", width_cm: 512.5, depth_cm: 400, height_cm: null, uncertainty_percent: 1, reasoning: "Angeschrieben sind 5.12⁵ und 4.00.", lamps: [], tips: [] };
+const severalRooms = { ...planEstimate, usable: false, problem: "Der Plan zeigt mehrere Räume: Wohnen und Küche." };
+
 createServer(async (request, response) => {
   if (request.method === "GET") return response.end("bereit");
   let raw = "";
@@ -15,13 +18,20 @@ createServer(async (request, response) => {
   const body = JSON.parse(raw);
   const content = body.messages[0].content;
   const images = content.filter((block) => block.type === "image" && block.source.media_type === "image/jpeg");
-  const { referenzmasse } = JSON.parse(content.at(-1).text);
-  const valid = images.length > 0 && referenzmasse[0].lengthCm > 0 && body.output_config.format.type === "json_schema";
+  const documents = content.filter((block) => block.type === "document" && block.source.media_type === "application/pdf");
+  if (request.url.includes("count_tokens")) {
+    response.writeHead(200, { "content-type": "application/json" });
+    // Ein Plansatz mit vielen Seiten: im Test an der Dateigrösse erkennbar.
+    return response.end(JSON.stringify({ input_tokens: documents[0]?.source.data.length > 5_000 ? 90_000 : 3_000 }));
+  }
+  const { referenzmasse, gesuchter_raum } = JSON.parse(content.at(-1).text);
+  const isPlan = gesuchter_raum !== undefined;
+  const valid = (isPlan ? images.length + documents.length === 1 : images.length > 0 && referenzmasse[0].lengthCm > 0) && body.output_config.format.type === "json_schema";
   response.writeHead(valid ? 200 : 400, { "content-type": "application/json" });
   if (!valid) return response.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "Attrappe: Anfrage unvollständig" } }));
   response.end(JSON.stringify({
     id: "msg_test", type: "message", role: "assistant", model: body.model, stop_reason: "end_turn", stop_sequence: null,
-    content: [{ type: "text", text: JSON.stringify(referenzmasse[0].label === "Fehlt" ? unusable : estimate) }],
+    content: [{ type: "text", text: JSON.stringify(isPlan ? (gesuchter_raum ? planEstimate : severalRooms) : referenzmasse[0].label === "Fehlt" ? unusable : estimate) }],
     usage: { input_tokens: 1, output_tokens: 1 },
   }));
 }).listen(4010, "127.0.0.1");

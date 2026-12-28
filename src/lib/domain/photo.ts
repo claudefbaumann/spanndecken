@@ -5,19 +5,25 @@ import { shapeKinds, shapeSchema, type CatalogItem, type Room, type Shape } from
 export const maxPhotos = 8;
 export const maxReferences = 3;
 
-export const measurementRequestSchema = z.strictObject({
-  roomId: z.uuid(),
-  references: z.array(z.strictObject({
-    label: z.string().trim().min(1).max(120),
-    lengthCm: z.number().min(1).max(10_000),
-  })).min(1).max(maxReferences),
-  consent: z.literal(true),
-});
+/** Pläne, welche die KI lesen kann. HEIC gehört nicht dazu. */
+export const planTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+
+const references = z.array(z.strictObject({
+  label: z.string().trim().min(1).max(120),
+  lengthCm: z.number().min(1).max(10_000),
+})).max(maxReferences);
+
+export const measurementRequestSchema = z.discriminatedUnion("source", [
+  z.strictObject({ source: z.literal("photos"), roomId: z.uuid(), references: references.min(1), consent: z.literal(true) }),
+  // Auf einem bemassten Plan stehen die Masse schon, darum ist ein Referenzmass hier freiwillig.
+  z.strictObject({ source: z.literal("plan"), fileId: z.uuid(), roomName: z.string().trim().max(120), references, consent: z.literal(true) }),
+]);
 export type MeasurementRequest = z.infer<typeof measurementRequestSchema>;
+export type Reference = z.infer<typeof references>[number];
 
 /** Antwort der KI. Wertebereiche prüft erst toProposal, damit ein Ausreisser nicht die ganze Antwort verwirft. */
 export const estimateSchema = z.object({
-  usable: z.boolean().describe("false, wenn sich der Raum aus diesen Fotos nicht sinnvoll schätzen lässt"),
+  usable: z.boolean().describe("false, wenn sich der Raum aus diesen Unterlagen nicht sinnvoll bestimmen lässt"),
   problem: z.string().nullable().describe("Falls usable false ist: Grund in ein bis zwei Sätzen"),
   shape: z.enum(shapeKinds),
   width_cm: z.number().nullable().describe("Länge des umschliessenden Rechtecks"),
@@ -29,7 +35,7 @@ export const estimateSchema = z.object({
   uncertainty_percent: z.number().describe("Ehrliche Unsicherheit der Seitenlängen, zum Beispiel 10 für plus/minus 10 Prozent"),
   reasoning: z.string().describe("Zwei bis vier kurze Sätze: Woran die Masse abgelesen wurden"),
   lamps: z.array(z.object({ code: z.string(), count: z.number() })).describe("Vorhandene Leuchten an der Decke, jede nur einmal gezählt"),
-  tips: z.array(z.string()).describe("Höchstens drei Aufnahmen oder Masse, welche die Schätzung verbessern würden"),
+  tips: z.array(z.string()).describe("Höchstens drei Aufnahmen, Unterlagen oder Masse, welche das Ergebnis verbessern würden"),
 });
 export type Estimate = z.infer<typeof estimateSchema>;
 
@@ -43,7 +49,7 @@ export type Proposal = {
 };
 export type MeasurementResult = { usable: true; proposal: Proposal } | { usable: false; problem: string; tips: string[] };
 
-/** Leuchten, die sich auf Fotos zählen lassen. */
+/** Leuchten, die sich auf Fotos und Plänen zählen lassen. */
 export const countableLamps = (catalog: CatalogItem[]) =>
   catalog.filter((item) => item.group === "light" && item.unit === "stk" && item.active);
 
@@ -52,7 +58,7 @@ const text = (value: string, max: number) => value.trim().slice(0, max);
 export function toProposal(estimate: Estimate, catalog: CatalogItem[]): MeasurementResult {
   const tips = estimate.tips.slice(0, 3).map((tip) => text(tip, 300)).filter(Boolean);
   const fail = (problem: string): MeasurementResult => ({ usable: false, problem, tips });
-  if (!estimate.usable) return fail(text(estimate.problem ?? "", 500) || "Aus diesen Fotos lässt sich der Raum nicht schätzen.");
+  if (!estimate.usable) return fail(text(estimate.problem ?? "", 500) || "Aus diesen Unterlagen lassen sich die Masse nicht bestimmen.");
 
   const cm = (value: number | null, fallback: number) => Math.round(value ?? fallback);
   const free = estimate.shape === "free";

@@ -60,7 +60,7 @@ export function RoomStep({ room, catalog, disabled, onChange }: RoomStepProps) {
     <div className="space-y-6">
       {room.estimated && (
         <Notice>
-          <p>Die Masse sind aus Fotos geschätzt. Miss den Raum nach, bevor du die Decke bestellst.</p>
+          <p>Die Masse stammen aus einem Plan oder aus Fotos. Miss den Raum nach, bevor du die Decke bestellst.</p>
           {!disabled && <button type="button" className="mt-1 min-h-8 font-medium underline underline-offset-4" onClick={() => onChange({ estimated: false })}>Masse sind nachgemessen</button>}
         </Notice>
       )}

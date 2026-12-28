@@ -51,7 +51,7 @@ export default async function Page({ params }: PageProps<"/projekte/[id]/offerte
               <li key={room.id}>
                 <strong className="font-medium">{room.name}:</strong> Raumhöhe {room.heightCm} cm, Abhängehöhe {label(room.height)}, {label(room.surface)},{" "}
                 {room.color === "wunschfarbe" ? `Wunschfarbe ${room.customHex}` : label(room.color)}
-                {room.estimated && ", Masse aus Fotos geschätzt"}
+                {room.estimated && ", Masse geschätzt"}
               </li>
             ))}
           </ul>
