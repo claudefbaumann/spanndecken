@@ -35,6 +35,7 @@ test("Verbrauchter Bestätigungslink führt weiter", async ({ page, browser }) =
   await second.goto(link);
   await expect(second.getByText("Oft ist deine Adresse bereits bestätigt")).toBeVisible();
   await second.getByRole("link", { name: "fordere einen neuen Link an" }).click();
+  await expect(second.getByRole("heading", { name: "Neuer Bestätigungslink" })).toBeVisible();
   await second.getByLabel("E-Mail").fill(email);
   await second.getByRole("button", { name: "Link anfordern" }).click();
   await expect(second.getByText("ist ein neuer Link unterwegs")).toBeVisible();
