@@ -56,3 +56,16 @@ export async function rowTotal(page: Page) {
   const row = page.locator("dl > div").filter({ hasText: "Total inkl. MWST" }).last();
   return Number((await row.locator("dd").innerText()).replace(/[^\d.]/g, ""));
 }
+
+/** Text der neusten E-Mail an eine Adresse mit diesem Betreff. */
+export async function mailText(email: string, subject: string) {
+  let text = "";
+  await expect.poll(async () => {
+    const query = encodeURIComponent(`to:${email} subject:"${subject}"`);
+    const list = await (await fetch(`http://127.0.0.1:54324/api/v1/search?query=${query}`)).json();
+    if (!list.messages?.length) return false;
+    text = (await (await fetch(`http://127.0.0.1:54324/api/v1/message/${list.messages[0].ID}`)).json()).Text;
+    return true;
+  }).toBe(true);
+  return text;
+}

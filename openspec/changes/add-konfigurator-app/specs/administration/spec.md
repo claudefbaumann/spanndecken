@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Katalog pflegen
-Admins MUST Bezeichnung, Einheit, Ansatz, Reihenfolge und Verfügbarkeit aller Katalogeinträge ändern und Einträge hinzufügen können.
+Admins MUST Bezeichnung, Einheit, Ansatz und Verfügbarkeit aller Katalogeinträge ändern und Einträge hinzufügen können.
 
 #### Scenario: Preis ändern
 - **WHEN** ein Admin einen Ansatz speichert

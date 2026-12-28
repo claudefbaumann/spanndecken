@@ -6,6 +6,7 @@ import { z } from "zod";
 import { fileKinds, getPriceBasis, getProject, requireUser } from "@/lib/data";
 import { findIssues, newConfig } from "@/lib/domain/project";
 import { projectConfigSchema, projectStatuses } from "@/lib/domain/types";
+import { mailRequest } from "@/lib/mail";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string; conflict?: boolean };
 
@@ -79,6 +80,7 @@ export async function changeStatus(projectId: string, status: string): Promise<R
   if (error || !data) {
     return { ok: false, error: user.isAdmin ? failed.error : "Der Status hat sich inzwischen geändert. Lade die Seite neu." };
   }
+  if (project.status === "entwurf") await mailRequest(project);
   revalidatePath("/projekte", "layout");
   revalidatePath("/admin", "layout");
   return { ok: true };

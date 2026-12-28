@@ -22,3 +22,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Texte in der App auf Deutsch, Schweizer Schreibweise (ss statt ß), Anrede «du».
 - Zugriffsschutz liegt in der Datenbank (Row Level Security). Neue Tabellen brauchen Regeln und Tests in `tests/rls.test.ts`.
 - Das Repository ist öffentlich: keine echten Preise, Kundendaten oder Schlüssel.
+- Die Hilfe (`src/app/hilfe/page.tsx`) beschreibt immer den aktuellen Stand. Wer die Spezifikation oder die Bedienung ändert, führt sie in derselben Änderung unaufgefordert nach, je Teil für die richtige Rolle.

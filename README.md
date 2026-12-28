@@ -45,6 +45,8 @@ Die Tests der Zugriffsregeln in `tests/rls.test.ts` laufen nur mit gesetzten `SU
 3. Auf Vercel `SUPABASE_URL` und `SUPABASE_PUBLISHABLE_KEY` setzen, bei eigener Domain auch `SITE_URL`.
    `ANTHROPIC_API_KEY` schaltet «Masse aus Plan oder Fotos» ein; ohne Schlüssel bleibt die Funktion ausgeblendet.
    `CRON_SECRET` ist ein zufälliger Wert ab 16 Zeichen: Damit hält der Zeitplan in `vercel.json` die Datenbank wach.
+   `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` und `SMTP_PASSWORD` schalten die E-Mails bei Anfrage und Freigabe ein. Dafür braucht es auch
+   `SUPABASE_SECRET_KEY`, den die Supabase-Integration setzt. Er bleibt auf dem Server.
 4. Erste Person registrieren und einmalig im SQL-Editor zum Admin machen:
    `update public.profiles set role = 'admin' where email = '<adresse>';`
 

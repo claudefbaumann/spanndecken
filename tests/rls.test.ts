@@ -72,6 +72,21 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
     expect((await admin.from("catalog_items").delete().eq("code", "matt")).error?.code).toBe("42501");
   });
 
+  it("sortiert eine Gruppe nur vollständig und nur für Admins", async () => {
+    const read = async () => (await admin.from("catalog_items").select("id").eq("group", "surface").order("sort_order")).data!.map((row) => row.id as string);
+    const order = (client: SupabaseClient, item_ids: string[]) => client.rpc("reorder_catalog", { item_group: "surface", item_ids });
+    const original = await read();
+    const reversed = original.toReversed();
+    expect((await order(anon, reversed)).error?.code).toBe("42501");
+    expect((await order(anna, reversed)).error?.code).toBe("42501");
+    expect((await order(admin, reversed.slice(1))).error?.code).toBe("23514");
+    expect((await order(admin, [...reversed, reversed[0]])).error?.code).toBe("23514");
+    expect((await order(admin, reversed)).error).toBeNull();
+    expect(await read()).toEqual(reversed);
+    await order(admin, original);
+    expect(await read()).toEqual(original);
+  });
+
   it("zeigt Benutzern nur das eigene Profil", async () => {
     expect((await anna.from("profiles").select("id")).data).toEqual([{ id: annaId }]);
     expect((await admin.from("profiles").select("id")).data!.length).toBeGreaterThan(2);
@@ -131,6 +146,22 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
       await change(admin, { status: "entwurf" });
       await service.from("catalog_items").delete().eq("id", item!.id);
     }
+  });
+
+  it("gibt Empfänger nur dem Server und begrenzt die Mails", async () => {
+    for (const client of [anon, anna, admin]) expect((await client.rpc("claim_request_mail", { pid: project })).error?.code).toBe("42501");
+    const claim = async () => ((await service.rpc("claim_request_mail", { pid: project })).data as { email: string }[]).map((row) => row.email);
+    const status = (value: string) => anna.from("projects").update({ status: value }).eq("id", project);
+    expect(await claim()).toEqual([]); // Entwurf
+    await status("angefragt");
+    const adminEmail = (await admin.from("profiles").select("email").eq("id", adminId).single()).data!.email;
+    const [first, second] = await Promise.all([claim(), claim()]);
+    expect([first, second].filter((emails) => emails.includes(adminEmail))).toHaveLength(1);
+    expect([first, second].some((emails) => emails.length === 0)).toBe(true);
+    expect((await anna.from("mail_log").select("id")).data).toEqual([]);
+    expect((await anna.from("mail_log").insert({ project_id: project, owner_id: annaId, kind: "freigabe" })).error?.code).toBe("42501");
+    expect((await admin.from("mail_log").select("id").eq("project_id", project)).data).toHaveLength(1);
+    await status("entwurf");
   });
 
   it("begrenzt Auswertungen von Fotos", async () => {

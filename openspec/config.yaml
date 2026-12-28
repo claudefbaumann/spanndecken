@@ -6,3 +6,7 @@ context: |
   Jede fachliche Vorgabe des Auftraggebers wird zuerst hier spezifiziert und erst danach umgesetzt.
   Das Repository ist öffentlich: keine echten Preise, Kundendaten, Kontaktdaten oder Zugangsdaten in Dateien.
   Annahmen, die der Auftraggeber nicht bestätigt hat, werden als «Annahme» gekennzeichnet.
+
+rules:
+  tasks:
+    - Jede Änderung, die Bedienung oder Ablauf betrifft, enthält eine Aufgabe «Hilfe nachführen» (src/app/hilfe/page.tsx), für Benutzer und Admins getrennt.

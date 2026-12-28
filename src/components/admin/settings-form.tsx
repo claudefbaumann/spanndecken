@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import { updateSettings } from "@/actions/admin";
+import logo from "@/assets/logo.png";
 import { Button, Field, Notice, NumberField, TextField } from "@/components/ui/controls";
 import { inputClass } from "@/components/ui/controls-class";
 import type { Settings } from "@/lib/domain/types";
@@ -21,7 +23,10 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     }}>
       <section className="space-y-4">
         <h2 className="text-xl font-semibold tracking-tight">Firma</h2>
-        <p className="text-sm text-muted">Erscheint im Kopf der Richtofferte.</p>
+        <p className="text-sm text-muted">Logo und Angaben erscheinen im Kopf jeder Offerte.</p>
+        <div className="flex justify-center rounded-2xl border border-line bg-white px-6 py-8">
+          <Image src={logo} alt="Logo Spanndecke Schweiz GmbH" className="h-auto w-64 max-w-full" />
+        </div>
         <TextField label="Name" maxLength={120} value={values.company_name} onChange={(e) => set({ company_name: e.target.value })} />
         <Field label="Adresse">{(field) => <textarea {...field} rows={3} maxLength={300} className={`${inputClass} py-2`} value={values.company_address} onChange={(e) => set({ company_address: e.target.value })} />}</Field>
         <TextField label="Telefon" type="tel" maxLength={40} value={values.company_phone} onChange={(e) => set({ company_phone: e.target.value })} />

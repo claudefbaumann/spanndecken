@@ -3,7 +3,7 @@
 import { RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
-import { releaseOffer, saveOfferPrices } from "@/actions/admin";
+import { releaseOffer, saveOfferPrices, sendOfferMail } from "@/actions/admin";
 import { changeStatus } from "@/actions/projects";
 import { PriceTable } from "@/components/price-table";
 import { ConfirmButton } from "@/components/ui/confirm";
@@ -18,20 +18,29 @@ type Props = {
   basis: PriceBasis;
   /** Total, das der Kunde zuletzt gesehen hat. */
   seenTotal: number | null;
+  mail: { enabled: boolean; sentOn: string | null };
 };
 
-export function OfferReview({ project, basis, seenTotal }: Props) {
+export function OfferReview({ project, basis, seenTotal, mail }: Props) {
   const reviewing = project.status === "angefragt";
   const to = (status: ProjectStatus) => () => changeStatus(project.id, status);
-  if (reviewing) return <Editor project={project} basis={basis} seenTotal={seenTotal} />;
+  if (reviewing) return <Editor project={project} basis={basis} seenTotal={seenTotal} mail={mail} />;
   const calculation = calculate(project.config, basis);
   return (
     <section className="min-w-0 rounded-2xl bg-surface p-4 sm:p-7" aria-label="Offerte">
-      <div className="mb-5">
+      <div className="mb-5 space-y-3">
         <Notice tone={project.status === "abgelehnt" ? "notice" : "success"}>
           {project.status === "abgelehnt" ? "Diese Offerte ist abgelehnt. Nimm sie wieder auf, um sie nochmals zu prüfen."
             : "Die Preise sind mit der Offerte abgelegt. Änderungen im Katalog haben keinen Einfluss mehr darauf."}
         </Notice>
+        {project.status === "offeriert" && (mail.sentOn
+          ? <p className="text-sm text-muted">Der Kunde wurde am {mail.sentOn} per E-Mail informiert.</p>
+          : (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm">Der Kunde wurde noch nicht per E-Mail informiert.</p>
+              {mail.enabled && <ConfirmButton title="E-Mail senden?" confirmLabel="Senden" action={() => sendOfferMail(project.id)} text="Der Kunde erhält einen Link zu seiner Offerte.">E-Mail senden</ConfirmButton>}
+            </div>
+          ))}
       </div>
       <PriceTable calculation={calculation} />
       <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
@@ -55,7 +64,7 @@ export function OfferReview({ project, basis, seenTotal }: Props) {
   );
 }
 
-function Editor({ project, basis, seenTotal }: Props) {
+function Editor({ project, basis, seenTotal, mail }: Props) {
   const saved = project.overrides;
   const [drafts, setDrafts] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(saved).map(([code, price]) => [code, String(price)])));
   const [error, setError] = useState<string>();
@@ -115,7 +124,7 @@ function Editor({ project, basis, seenTotal }: Props) {
       <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
         {invalid ? <Button disabled>Offerte freigeben</Button> : (
           <ConfirmButton variant="primary" title="Offerte freigeben?" confirmLabel="Freigeben" action={() => releaseOffer({ ...input, expectedTotal: calculation.total })}
-            text={`Das Total von ${formatRappen(calculation.total)} wird mit allen heutigen Preisen abgelegt. Der Kunde sieht danach die Offerte in der App.${calculation.usesPlaceholders ? " Achtung: Es sind noch Platzhalterpreise enthalten." : ""}`}>
+            text={`Das Total von ${formatRappen(calculation.total)} wird mit allen heutigen Preisen abgelegt. Der Kunde ${mail.enabled ? "erhält eine E-Mail und " : ""}sieht danach die Offerte in der App.${calculation.usesPlaceholders ? " Achtung: Es sind noch Platzhalterpreise enthalten." : ""}`}>
             Offerte freigeben
           </ConfirmButton>
         )}

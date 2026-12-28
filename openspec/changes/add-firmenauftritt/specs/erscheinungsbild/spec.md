@@ -17,3 +17,10 @@ Die App MUST die Farben der Firmenwebsite verwenden und dabei für Text einen Ko
 #### Scenario: Text auf Gold
 - **WHEN** Text auf goldenem Grund steht
 - **THEN** ist er anthrazit und nicht weiss
+
+### Requirement: Logo in den Einstellungen
+Die Einstellungen MUST das Logo freigestellt auf weissem Hintergrund bei den Firmenangaben zeigen, so wie es auf der Offerte erscheint.
+
+#### Scenario: Einstellungen öffnen
+- **WHEN** ein Admin die Einstellungen öffnet
+- **THEN** sieht er das Logo über Name, Adresse, Telefon und E-Mail der Firma

@@ -4,6 +4,8 @@
 - [x] 1.3 Preisfeld mit Pfeilen
 - [x] 1.4 Benutzer: Administratoren und Registrierte mit Suche
 - [x] 1.5 Tests
+- [x] 1.6 Katalog durch Ziehen und mit Pfeilen sortieren
+- [x] 1.7 Hilfe nachführen
 
 ## 2. Betrieb
-- [ ] 2.1 Migration einspielen und veröffentlichen
+- [x] 2.1 Migration einspielen und veröffentlichen

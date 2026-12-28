@@ -5,8 +5,9 @@ import { OfferReview } from "@/components/admin/offer-review";
 import { RoomSummary } from "@/components/room-summary";
 import { buttonClass } from "@/components/ui/controls-class";
 import { StatusBadge } from "@/components/ui/status";
-import { getPriceBasis, getProject, getProjectFiles, requireAdmin, type FileKind } from "@/lib/data";
+import { getPriceBasis, getProject, getProjectFiles, getReleaseMail, requireAdmin, type FileKind } from "@/lib/data";
 import { calculate } from "@/lib/domain/pricing";
+import { mailConfig } from "@/lib/env";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Offerte prüfen" };
@@ -24,6 +25,7 @@ export default async function Page({ params }: PageProps<"/admin/anfragen/[id]">
   const files = await getProjectFiles(project.id);
   const { contact, site, rooms } = project.config;
   const reviewing = project.status === "angefragt";
+  const mailedAt = project.released_at && (await getReleaseMail(project.id, project.released_at));
   const details: [string, React.ReactNode][] = [
     ["Kunde", `${contact.firstName} ${contact.lastName}`.trim()],
     ["Ort", `${site.zip} ${site.city}`.trim()],
@@ -66,6 +68,7 @@ export default async function Page({ params }: PageProps<"/admin/anfragen/[id]">
           </section>
         </div>
         <OfferReview key={project.version} project={{ id: project.id, version: project.version, status: project.status, config: project.config, overrides: project.price_overrides }}
+          mail={{ enabled: mailConfig() !== null, sentOn: mailedAt ? formatDate(mailedAt) : null }}
           basis={reviewing ? await getPriceBasis() : basis} seenTotal={reviewing && project.price_snapshot ? calculate(project.config, project.price_snapshot).total : null} />
       </div>
     </>

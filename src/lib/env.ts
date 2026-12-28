@@ -12,6 +12,15 @@ export const supabaseKey = () => required("SUPABASE_PUBLISHABLE_KEY");
 /** Ohne Schlüssel bleibt die Vermessung aus Plan und Fotos ausgeblendet. */
 export const photoMeasurementEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
 
+/** Zugang zum Postfach für Benachrichtigungen. Ohne vollständige Angaben verschickt die App keine. */
+export function mailConfig() {
+  const { SMTP_HOST: host, SMTP_PORT, SMTP_USER: user, SMTP_PASSWORD: password, SUPABASE_SECRET_KEY: supabaseSecret } = process.env;
+  const port = Number(SMTP_PORT || 465);
+  const local = host === "127.0.0.1";
+  if (!host || !user || (!password && !local) || !supabaseSecret || !Number.isInteger(port)) return null;
+  return { host, port, user, password, from: user, supabaseSecret };
+}
+
 /** Adresse für Links in E-Mails. Bewusst nicht aus dem Host-Header, der ist fälschbar. */
 export function siteUrl() {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");

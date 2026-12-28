@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getPriceBasis, getProject, requireAdmin } from "@/lib/data";
 import { calculate, withOverrides } from "@/lib/domain/pricing";
 import { catalogGroups, finishes, priceOverridesSchema, priceUnits, symbols } from "@/lib/domain/types";
+import { mailRelease } from "@/lib/mail";
 import type { Result } from "./projects";
 
 const failed = { ok: false, error: "Das hat nicht geklappt. Bitte versuche es nochmals." } as const;
@@ -16,7 +17,6 @@ const itemInput = z.strictObject({
   price: z.number("Gültigen Ansatz angeben").min(0, "Der Ansatz darf nicht negativ sein").max(1_000_000),
   placeholder: z.boolean(),
   active: z.boolean(),
-  sort_order: z.number().int().min(0).max(100_000),
   meta: z.strictObject({
     hex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     mm: z.number().min(0).max(3000).optional(),
@@ -49,7 +49,22 @@ export async function addCatalogItem(group: string, input: CatalogInput): Promis
   if (!parsedGroup.success) return failed;
   const { supabase } = await requireAdmin();
   const code = `${parsedGroup.data}-${crypto.randomUUID().slice(0, 13)}`;
-  const { error } = await supabase.from("catalog_items").insert({ ...parsed.data, code, group: parsedGroup.data });
+  const last = await supabase.from("catalog_items").select("sort_order").eq("group", parsedGroup.data).order("sort_order", { ascending: false }).limit(1).maybeSingle();
+  if (last.error) return failed;
+  const { error } = await supabase.from("catalog_items")
+    .insert({ ...parsed.data, code, group: parsedGroup.data, sort_order: (last.data?.sort_order ?? 0) + 10 });
+  if (error) return failed;
+  refresh();
+  return { ok: true };
+}
+
+/** Speichert die Reihenfolge aller Einträge einer Gruppe auf einmal. */
+export async function reorderCatalog(group: string, ids: string[]): Promise<Result> {
+  const parsed = z.object({ group: z.enum(catalogGroups), ids: z.array(z.uuid()).min(1).max(1000) }).safeParse({ group, ids });
+  if (!parsed.success) return failed;
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("reorder_catalog", { item_group: parsed.data.group, item_ids: parsed.data.ids });
+  if (error?.code === "23514") return { ok: false, error: "Der Katalog wurde inzwischen geändert. Lade die Seite neu und sortiere nochmals." };
   if (error) return failed;
   refresh();
   return { ok: true };
@@ -119,6 +134,23 @@ export async function releaseOffer(input: z.input<typeof offerInput> & { expecte
     .from("projects").update({ status: "offeriert", price_overrides: overrides }).eq("id", id).eq("version", version).select("id").maybeSingle();
   if (error) return failed;
   if (!data) return outdated;
+  await notifyOwner(project); // Scheitert der Versand, zeigt es die Prüfseite und bietet ihn erneut an.
+  refresh();
+  return { ok: true };
+}
+
+async function notifyOwner(project: { id: string; owner_id: string; title: string }) {
+  const { supabase } = await requireAdmin();
+  const { data } = await supabase.from("profiles").select("email").eq("id", project.owner_id).maybeSingle();
+  return data?.email ? mailRelease(project, data.email) : false;
+}
+
+/** Holt die E-Mail an den Kunden nach, falls sie bei der Freigabe nicht verschickt wurde. */
+export async function sendOfferMail(projectId: string): Promise<Result> {
+  await requireAdmin();
+  const { project } = await getProject(projectId);
+  if (project.status !== "offeriert") return outdated;
+  if (!(await notifyOwner(project))) return { ok: false, error: "Die E-Mail konnte nicht verschickt werden. Informiere den Kunden direkt und versuche es später nochmals." };
   refresh();
   return { ok: true };
 }

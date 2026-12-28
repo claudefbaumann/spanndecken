@@ -15,7 +15,7 @@ export default defineConfig({
     { command: "node e2e/claude-attrappe.mjs", url: "http://127.0.0.1:4010", reuseExistingServer: false },
     {
       command: "npm run start", url: "http://localhost:3000/anmelden", reuseExistingServer: false,
-      env: { ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://127.0.0.1:4010" },
+      env: { ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://127.0.0.1:4010", SMTP_HOST: "127.0.0.1", SMTP_PORT: "54325", SMTP_USER: "offerten@example.test" },
     },
   ],
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createPerson, mailLink, newProject, password, rowTotal, service, signIn, step, total } from "./helpers";
+import { createPerson, mailLink, mailText, newProject, password, rowTotal, service, signIn, step, total } from "./helpers";
 
 test("Registrierung mit Bestätigung per E-Mail", async ({ page }) => {
   const email = `neu-${crypto.randomUUID()}@example.test`;
@@ -61,7 +61,9 @@ test("Konfigurieren, speichern, anfragen, offerieren", async ({ page, browser })
   page.on("console", (message) => { if (message.type() === "error") problems.push(message.text()); });
   page.on("pageerror", (error) => problems.push(error.message));
 
-  await signIn(page, await createPerson());
+  const customer = await createPerson();
+  const adminEmail = await createPerson("admin");
+  await signIn(page, customer);
   await newProject(page);
   const start = await total(page);
   expect(start).toBeGreaterThan(0);
@@ -111,7 +113,8 @@ test("Konfigurieren, speichern, anfragen, offerieren", async ({ page, browser })
 
   const context = await browser.newContext();
   const admin = await context.newPage();
-  await signIn(admin, await createPerson("admin"));
+  expect(await mailText(adminEmail, "Neue Offertanfrage")).toContain(`/admin/anfragen/${id}`);
+  await signIn(admin, adminEmail);
   await admin.goto(`/projekte/${id}`);
   await admin.getByRole("link", { name: "Prüfen und freigeben" }).click();
   await expect(admin).toHaveURL(new RegExp(`/admin/anfragen/${id}$`));
@@ -139,6 +142,8 @@ test("Konfigurieren, speichern, anfragen, offerieren", async ({ page, browser })
     await admin.getByRole("button", { name: "Offerte freigeben" }).click();
     await admin.getByRole("button", { name: "Freigeben", exact: true }).click();
     await expect(admin.getByText("Die Preise sind mit der Offerte abgelegt")).toBeVisible();
+    await expect(admin.getByText(/Der Kunde wurde am .* per E-Mail informiert/)).toBeVisible();
+    expect(await mailText(customer, "Deine Offerte ist bereit")).toContain(`/projekte/${id}/offerte`);
     await service().from("catalog_items").update({ price: 100 }).eq("code", "anfahrt");
     await page.goto(`/projekte/${id}/offerte`);
     await expect(page.getByRole("heading", { name: "Offerte", exact: true })).toBeVisible();
@@ -285,6 +290,36 @@ test("Admin pflegt Katalog", async ({ page }) => {
   await row.getByLabel("Aktiv").uncheck();
   await row.getByRole("button", { name: `${label} speichern` }).click();
   await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
+
+  // Sortieren mit Pfeil, Maus und Tastatur. Der Testeintrag ist inaktiv und steht nur in dieser Gruppe.
+  const names = () => light.getByRole("listitem").getByLabel("Bezeichnung").evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
+  const saved = async (steps: number) => {
+    await expect(light.getByText("Reihenfolge gespeichert.")).toBeVisible();
+    expect((await names()).toReversed().indexOf(label)).toBe(steps);
+  };
+  await light.getByRole("button", { name: `${label} nach oben schieben` }).click();
+  await saved(1);
+  const grip = light.getByRole("button", { name: `${label} verschieben` });
+  await grip.scrollIntoViewIfNeeded();
+  const from = (await grip.boundingBox())!;
+  const above = (await light.getByRole("listitem").nth(-3).boundingBox())!;
+  await page.mouse.move(from.x + 10, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 10, from.y - 20, { steps: 4 });
+  await page.mouse.move(from.x + 10, above.y + 20, { steps: 8 });
+  await page.mouse.up();
+  await saved(2);
+  await page.reload();
+  expect((await names()).toReversed().indexOf(label)).toBe(2);
+  const count = (await names()).length;
+  await grip.focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText(`${label} über Position ${count - 2} `)).toBeAttached();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByText(`${label} über Position ${count - 1} `)).toBeAttached();
+  await page.keyboard.press("Space");
+  await saved(1);
+
   await page.goto("/projekte");
   await newProject(page);
   await step(page, "Licht");
@@ -303,6 +338,22 @@ test("Nur Admins bestimmen neue Admins aus den Registrierten", async ({ page }) 
   await registered.getByRole("dialog").getByRole("button", { name: "Zum Admin machen" }).click();
   await expect(page.getByRole("region", { name: "Administratoren" }).getByText(person)).toBeVisible();
   await expect(registered.getByText("Niemand gefunden.")).toBeVisible();
+});
+
+test("Hilfe zeigt nur, was zur Rolle gehört", async ({ page, browser }) => {
+  await signIn(page, await createPerson());
+  await page.getByRole("link", { name: "Hilfe" }).click();
+  await expect(page.getByRole("heading", { name: "Hilfe", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Masse aus Plan oder Fotos" })).toBeVisible();
+  await expect(page.getByText("Verwaltung")).toHaveCount(0);
+  await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const admin = await context.newPage();
+  await signIn(admin, await createPerson("admin"));
+  await admin.goto("/hilfe");
+  await expect(admin.getByRole("heading", { name: "Preise anpassen" })).toBeVisible();
+  expect(await admin.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await context.close();
 });
 
 test("Smartphone ohne waagrechtes Scrollen", async ({ page }) => {

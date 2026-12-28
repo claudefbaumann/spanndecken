@@ -119,3 +119,13 @@ export async function countOpenRequests() {
   if (error) throw new Error("Offertanfragen konnten nicht gezählt werden", { cause: error });
   return count ?? 0;
 }
+
+/** Zeitpunkt der letzten E-Mail an den Kunden seit der Freigabe. */
+export async function getReleaseMail(projectId: string, releasedAt: string) {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase
+    .from("mail_log").select("created_at").eq("project_id", projectId).eq("kind", "freigabe").gte("created_at", releasedAt)
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw new Error("Mailprotokoll konnte nicht geladen werden", { cause: error });
+  return data ? (data.created_at as string) : null;
+}

@@ -13,3 +13,14 @@ Nur Admins MUST weitere Admins bestimmen können, und zwar aus der durchsuchbare
 #### Scenario: Admin hinzufügen
 - **WHEN** ein Admin eine registrierte Person zum Admin macht und bestätigt
 - **THEN** erscheint sie bei den Administratoren und hat Zugriff auf die Verwaltung
+
+### Requirement: Einträge sortieren
+Admins MUST die Einträge einer Auswahl durch Ziehen oder mit Pfeilen ordnen können, auch mit der Tastatur und auf dem Smartphone. Eine Zahl für die Reihenfolge MUST NOT nötig sein.
+
+#### Scenario: Ziehen
+- **WHEN** ein Admin einen Eintrag am Griff an eine andere Stelle zieht
+- **THEN** ist die neue Reihenfolge sofort gespeichert und gilt im Konfigurator
+
+#### Scenario: Neuer Eintrag
+- **WHEN** ein Admin einen Eintrag hinzufügt
+- **THEN** steht er am Ende der Auswahl
