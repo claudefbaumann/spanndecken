@@ -15,7 +15,6 @@ const itemInput = z.strictObject({
   label: z.string().trim().min(1, "Bezeichnung angeben").max(120),
   unit: z.enum(priceUnits),
   price: z.number("Gültigen Ansatz angeben").min(0, "Der Ansatz darf nicht negativ sein").max(1_000_000),
-  placeholder: z.boolean(),
   active: z.boolean(),
   meta: z.strictObject({
     hex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
@@ -36,7 +35,12 @@ export async function updateCatalogItem(id: string, input: CatalogInput): Promis
   if (!parsed.success) return { ok: false, error: firstMessage(parsed.error) };
   if (!z.uuid().safeParse(id).success) return failed;
   const { supabase } = await requireAdmin();
-  const { data, error } = await supabase.from("catalog_items").update(parsed.data).eq("id", id).select("id").maybeSingle();
+  const before = await supabase.from("catalog_items").select("price, unit").eq("id", id).maybeSingle();
+  if (before.error || !before.data) return failed;
+  // Ein geänderter Ansatz ist kein Beispielpreis mehr.
+  const repriced = Number(before.data.price) !== parsed.data.price || before.data.unit !== parsed.data.unit;
+  const { data, error } = await supabase.from("catalog_items")
+    .update({ ...parsed.data, ...(repriced && { placeholder: false }) }).eq("id", id).select("id").maybeSingle();
   if (error || !data) return failed;
   refresh();
   return { ok: true };

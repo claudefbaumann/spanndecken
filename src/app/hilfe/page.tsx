@@ -131,7 +131,7 @@ function adminTopics(mail: boolean): Topic[] {
           <li><strong>pro:</strong> Die Einheit bestimmt die Menge, zum Beispiel m² nach Fläche und m nach Umfang.</li>
           <li><strong>Reihenfolge:</strong> Ziehe einen Eintrag am Griff links an die gewünschte Stelle oder schiebe ihn mit den Pfeilen darüber und darunter. Das wird sofort gespeichert. Bei Oberflächen, Farben und Abhängehöhen ist der oberste aktive Eintrag bei neuen Räumen vorausgewählt.</li>
           <li><strong>Aktiv:</strong> Ohne Häkchen ist der Eintrag nicht mehr wählbar. Bestehende Projekte behalten ihn.</li>
-          <li><strong>Platzhalter:</strong> kennzeichnet erfundene Preise. Entferne das Häkchen, sobald der echte Ansatz eingetragen ist. Sonst erscheint die Offerte als Beispielrechnung.</li>
+          <li><strong>Beispielpreise:</strong> Die mitgelieferten Preise sind erfunden. Offerten damit erscheinen als Beispielrechnung. Sobald du einen Ansatz änderst und speicherst, gilt er als echter Preis.</li>
         </ul>
       </>
     ) },

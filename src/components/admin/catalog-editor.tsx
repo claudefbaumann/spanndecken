@@ -32,7 +32,7 @@ export function CatalogEditor({ catalog }: { catalog: CatalogItem[] }) {
   return (
     <div className="space-y-10">
       <p className="max-w-prose text-muted">Änderungen gelten sofort für alle Entwürfe. Freigegebene Offerten behalten ihre Preise. Mit den Pfeilen im Preisfeld änderst du einen Ansatz um einen Franken.</p>
-      {placeholders > 0 && <Notice>{placeholders} Einträge haben noch einen Platzhalterpreis. Trage den echten Ansatz ein und entferne das Häkchen bei «Platzhalter».</Notice>}
+      {placeholders > 0 && <Notice>{placeholders === 1 ? "1 Eintrag hat" : `${placeholders} Einträge haben`} noch einen Beispielpreis. Sobald du einen Ansatz änderst und speicherst, gilt er als echter Preis.</Notice>}
       {groups.map((group) => <Group key={group.id} group={group} items={catalog.filter((item) => item.group === group.id)} />)}
     </div>
   );
@@ -52,7 +52,7 @@ function Group({ group, items }: { group: (typeof groups)[number]; items: Catalo
       {adding && (
         <div className="mt-3 rounded-2xl bg-surface">
           <Row group={group.id} onDone={() => setAdding(false)}
-            item={{ label: "", unit: items[0]?.unit ?? "stk", price: 0, placeholder: false, active: true, meta: defaults(group.id) }} />
+            item={{ label: "", unit: items[0]?.unit ?? "stk", price: 0, active: true, meta: defaults(group.id) }} />
         </div>
       )}
       {group.extendable && !adding && <Button variant="secondary" className="mt-3" onClick={() => setAdding(true)}><Plus size={17} aria-hidden /> Eintrag hinzufügen</Button>}
@@ -138,7 +138,7 @@ function defaults(group: CatalogGroup): CatalogInput["meta"] {
 }
 
 type Draft = Omit<CatalogInput, "price"> & { price: string };
-const toDraft = ({ label, unit, price, placeholder, active, meta }: CatalogInput): Draft => ({ label, unit, price: String(price), placeholder, active, meta });
+const toDraft = ({ label, unit, price, active, meta }: CatalogInput): Draft => ({ label, unit, price: String(price), active, meta });
 
 function Row({ group, item, onDone, className = "" }: { group: CatalogGroup; item: CatalogInput & { id?: string }; onDone?: () => void; className?: string }) {
   const [draft, setDraft] = useState(() => toDraft(item));
@@ -185,10 +185,7 @@ function Row({ group, item, onDone, className = "" }: { group: CatalogGroup; ite
             </select>
           </label>
         )}
-        <div className="flex gap-4">
-          <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-brand" checked={draft.active} onChange={(e) => set({ active: e.target.checked })} />Aktiv</label>
-          <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-brand" checked={draft.placeholder} onChange={(e) => set({ placeholder: e.target.checked })} />Platzhalter</label>
-        </div>
+        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-brand" checked={draft.active} onChange={(e) => set({ active: e.target.checked })} />Aktiv</label>
         <Button type="submit" variant={dirty ? "primary" : "secondary"} disabled={!dirty || pending} aria-label={`${name} speichern`}>Speichern</Button>
         {!item.id && <Button variant="ghost" onClick={onDone}>Abbrechen</Button>}
       </form>

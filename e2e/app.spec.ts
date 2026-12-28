@@ -291,6 +291,21 @@ test("Admin pflegt Katalog", async ({ page }) => {
   await row.getByRole("button", { name: `${label} speichern` }).click();
   await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
 
+  // Ein Beispielpreis bleibt einer, bis sich der Ansatz ändert.
+  const isExample = async () => (await service().from("catalog_items").select("placeholder").eq("label", label).single()).data?.placeholder;
+  const marked = await service().from("catalog_items").update({ placeholder: true }).eq("label", label);
+  expect(marked.error).toBeNull();
+  await row.getByLabel("Aktiv").check();
+  await row.getByRole("button", { name: `${label} speichern` }).click();
+  await expect(row.getByRole("button", { name: `${label} speichern` })).toBeDisabled();
+  await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
+  expect(await isExample()).toBe(true);
+  await row.getByRole("button", { name: `Ansatz ${label} erhöhen` }).click();
+  await row.getByLabel("Aktiv").uncheck();
+  await row.getByRole("button", { name: `${label} speichern` }).click();
+  await expect.poll(isExample).toBe(false);
+  await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
+
   // Sortieren mit Pfeil, Maus und Tastatur. Der Testeintrag ist inaktiv und steht nur in dieser Gruppe.
   const names = () => light.getByRole("listitem").getByLabel("Bezeichnung").evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
   const saved = async (steps: number) => {

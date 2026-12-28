@@ -7,6 +7,17 @@ Admins MUST den Preis jedes Elements der Kalkulation überschreiben oder mit Pfe
 - **WHEN** ein Admin bei einem Ansatz von 12.50 den Pfeil nach oben wählt und speichert
 - **THEN** beträgt der Ansatz 13.50
 
+### Requirement: Beispielpreise ablösen
+Ein mitgelieferter Beispielpreis MUST als echter Preis gelten, sobald ein Admin Ansatz oder Einheit ändert und speichert. Ein eigenes Häkchen dafür MUST NOT nötig sein.
+
+#### Scenario: Ansatz geändert
+- **WHEN** ein Admin den Ansatz eines Eintrags mit Beispielpreis ändert und speichert
+- **THEN** ist der Eintrag nicht mehr als Beispielpreis gekennzeichnet
+
+#### Scenario: Nur Bezeichnung geändert
+- **WHEN** ein Admin nur die Bezeichnung ändert
+- **THEN** bleibt der Preis ein Beispielpreis
+
 ### Requirement: Admins aus Registrierten
 Nur Admins MUST weitere Admins bestimmen können, und zwar aus der durchsuchbaren Liste der Registrierten.
 
