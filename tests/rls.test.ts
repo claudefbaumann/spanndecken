@@ -44,6 +44,12 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
     }
   });
 
+  it("erlaubt ohne Anmeldung nur das Lebenszeichen", async () => {
+    const { data, error } = await anon.rpc("heartbeat");
+    expect(error).toBeNull();
+    expect(Date.parse(data)).not.toBeNaN();
+  });
+
   it("trennt die Projekte der Benutzer", async () => {
     expect((await beat.from("projects").select("id").eq("id", project)).data).toEqual([]);
     expect((await beat.from("projects").update({ title: "x" }).eq("id", project).select()).data).toEqual([]);
