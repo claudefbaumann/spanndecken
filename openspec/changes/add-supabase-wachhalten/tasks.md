@@ -6,4 +6,4 @@
 
 ## 2. Betrieb
 - [x] 2.1 `CRON_SECRET` auf Vercel setzen
-- [ ] 2.2 Ersten Lauf in der produktiven Version prüfen
+- [x] 2.2 Ersten Lauf in der produktiven Version prüfen
