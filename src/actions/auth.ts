@@ -77,9 +77,9 @@ export async function resendConfirmation(_: FormState, form: FormData): Promise<
   const { error } = await supabase.auth.resend({
     type: "signup", email: parsed.data.email, options: { emailRedirectTo: callback("/projekte") },
   });
-  // Eine zu rasche Wiederholung meldet Supabase nur bei offenen Konten; die Antwort bleibt darum immer gleich.
+  // Fehler meldet Supabase nur bei offenen Konten. Damit niemand Adressen erraten kann, bleibt die Antwort immer gleich.
   if (error && error.status !== 429) console.error("Bestätigungslink nicht gesendet:", error.code);
-  return { status: "success", message: "Falls für diese Adresse eine Bestätigung offen ist, ist ein neuer Link unterwegs. Er gilt nur einmal. Kommt nichts an, warte eine Minute und versuche es nochmals." };
+  return { status: "success", message: "Falls für diese Adresse eine Bestätigung offen ist, schicken wir dir einen neuen Link. Er gilt nur einmal. Kommt in fünf Minuten nichts an, schau im Spam-Ordner nach oder versuche es später nochmals." };
 }
 
 export async function requestPasswordReset(_: FormState, form: FormData): Promise<FormState> {
@@ -88,8 +88,8 @@ export async function requestPasswordReset(_: FormState, form: FormData): Promis
   if (!parsed.success) return invalid(parsed.error, values);
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo: callback("/passwort-neu") });
-  if (error?.status === 429) return { status: "error", message: busy, values };
-  return { status: "success", message: "Falls ein Konto mit dieser Adresse besteht, ist eine E-Mail mit einem Link unterwegs." };
+  if (error && error.status !== 429) console.error("Link für neues Passwort nicht gesendet:", error.code);
+  return { status: "success", message: "Falls ein Konto mit dieser Adresse besteht, schicken wir dir einen Link. Kommt in fünf Minuten nichts an, schau im Spam-Ordner nach oder versuche es später nochmals." };
 }
 
 export async function setPassword(_: FormState, form: FormData): Promise<FormState> {

@@ -29,6 +29,10 @@ Die App MUST ein vergessenes Passwort über einen Link per E-Mail zurücksetzen 
 - **WHEN** für eine unbekannte Adresse ein Link verlangt wird
 - **THEN** ist die Antwort dieselbe wie bei einer bekannten Adresse
 
+#### Scenario: Versand scheitert
+- **WHEN** der Mailversand für einen Bestätigungslink oder ein neues Passwort scheitert
+- **THEN** bleibt die Antwort gleich, nennt die nächsten Schritte, falls nichts ankommt, und der Fehler steht im Serverprotokoll
+
 ### Requirement: Rollen
 Die App MUST die Rollen Benutzer und Admin unterscheiden. Neue Konten sind immer Benutzer.
 
