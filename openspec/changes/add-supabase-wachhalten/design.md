@@ -4,7 +4,7 @@ Laut Supabase zählt die Datenbankaktivität der letzten Woche; einige Anfragen 
 ## Decisions
 - **Zeitplan auf Vercel statt GitHub Actions:** GitHub schaltet Zeitpläne in öffentlichen Repositories nach 60 Tagen ohne
   Aktivität ab, also genau im Ruhefall.
-- **`schedules` statt `crons`:** `crons` ist bei Vercel abgekündigt und im Gratis-Plan auf einen Lauf pro Tag begrenzt.
+- **`schedules` statt `crons`:** `crons` gilt bei Vercel als veraltet und ist im Gratis-Plan auf einen Lauf pro Tag begrenzt.
 - **Kein `pg_cron`:** Interne Aufgaben der Datenbank sind keine Anfragen von aussen.
 - **Eigene Funktion `heartbeat`:** Sie gibt nur die Uhrzeit zurück. So braucht der Aufruf weder den geheimen Schlüssel
   noch Leserechte auf Tabellen.
