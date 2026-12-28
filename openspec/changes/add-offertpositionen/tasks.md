@@ -7,4 +7,4 @@
 - [x] 1.6 Tests
 
 ## 2. Betrieb
-- [ ] 2.1 Ansätze in der Datenbank setzen und beide Belege nachrechnen
+- [x] 2.1 Ansätze in der Datenbank setzen und beide Belege nachrechnen

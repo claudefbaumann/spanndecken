@@ -3,7 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Braucht die lokale Supabase-Umgebung (npm run db:start) und einen fertigen Build.
 export default defineConfig({
   testDir: "e2e",
-  timeout: 60_000,
+  // Ohne Grafikkarte zeichnen die Runner das 3D-Modell je nach Auslastung zwei- bis dreimal langsamer.
+  timeout: process.env.CI ? 180_000 : 60_000,
   expect: { timeout: 10_000 },
   retries: process.env.CI ? 1 : 0,
   workers: 2,
