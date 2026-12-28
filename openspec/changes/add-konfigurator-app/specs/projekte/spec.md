@@ -30,7 +30,7 @@ Benutzer MUST ein vollständiges Projekt anfragen können. Der Status ist einer 
 
 #### Scenario: Anfrage
 - **WHEN** ein Benutzer ein vollständiges Projekt anfragt
-- **THEN** wird es angefragt, ist für ihn schreibgeschützt und behält seine Preise auch nach einer Preisänderung
+- **THEN** wird es angefragt, ist für ihn schreibgeschützt und zeigt ihm bis zur Freigabe die Preise der Anfrage
 
 #### Scenario: Anfrage zurückziehen
 - **WHEN** ein Benutzer eine noch nicht offerierte Anfrage zurückzieht

@@ -13,6 +13,7 @@ import { StatusBadge } from "./ui/status";
 
 export type ProjectRow = {
   id: string; title: string; status: ProjectStatus; changed: string; place: string; rooms: number; total: number; customer: string; owner?: string;
+  requestedAt: string | null; releasedAt: string | null;
 };
 
 export function ProjectList({ rows, admin = false }: { rows: ProjectRow[]; admin?: boolean }) {

@@ -1,5 +1,5 @@
 import { roomMetrics, type Metrics } from "./geometry";
-import type { CatalogItem, PriceBasis, PriceUnit, ProjectConfig, Room } from "./types";
+import type { CatalogItem, PriceBasis, PriceOverrides, PriceUnit, ProjectConfig, Room } from "./types";
 
 export type PriceLine = {
   code: string;
@@ -42,6 +42,14 @@ function measured(unit: PriceUnit, area: number, perimeter: number, pieces = 1):
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const present = (line: PriceLine | null): line is PriceLine => line !== null;
 const sum = (lines: PriceLine[]) => lines.reduce((total, line) => total + line.amount, 0);
+
+/** Rechnet wie die Datenbank bei der Freigabe: Ein angepasster Ansatz gilt nicht mehr als Platzhalter. */
+export function withOverrides(basis: PriceBasis, overrides: PriceOverrides): PriceBasis {
+  return {
+    ...basis,
+    catalog: basis.catalog.map((item) => (Object.hasOwn(overrides, item.code) ? { ...item, price: overrides[item.code], placeholder: false } : item)),
+  };
+}
 
 export function calculate(config: ProjectConfig, { catalog, settings }: PriceBasis): Calculation {
   const byCode = new Map(catalog.map((item) => [item.code, item]));

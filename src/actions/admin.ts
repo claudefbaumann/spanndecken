@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/data";
-import { catalogGroups, finishes, priceUnits, symbols } from "@/lib/domain/types";
+import { getPriceBasis, getProject, requireAdmin } from "@/lib/data";
+import { calculate, withOverrides } from "@/lib/domain/pricing";
+import { catalogGroups, finishes, priceOverridesSchema, priceUnits, symbols } from "@/lib/domain/types";
 import type { Result } from "./projects";
 
 const failed = { ok: false, error: "Das hat nicht geklappt. Bitte versuche es nochmals." } as const;
@@ -82,6 +83,42 @@ export async function setRole(userId: string, role: "user" | "admin"): Promise<R
   const { data, error } = await supabase.from("profiles").update({ role: parsed.data.role }).eq("id", parsed.data.userId).select("id").maybeSingle();
   if (error?.code === "23514") return { ok: false, error: "Mindestens ein Admin muss bestehen bleiben." };
   if (error || !data) return failed;
+  refresh();
+  return { ok: true };
+}
+
+const offerInput = z.object({ id: z.uuid(), version: z.number().int(), overrides: priceOverridesSchema });
+const outdated = { ok: false, error: "Die Anfrage wurde inzwischen geändert. Lade die Seite neu und prüfe sie nochmals." } as const;
+
+/** Speichert Ansätze, die nur für diese Offerte gelten. */
+export async function saveOfferPrices(input: z.input<typeof offerInput>): Promise<Result> {
+  const parsed = offerInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Mindestens ein Ansatz ist ungültig." };
+  const { supabase } = await requireAdmin();
+  const { id, version, overrides } = parsed.data;
+  const { data, error } = await supabase
+    .from("projects").update({ price_overrides: overrides }).eq("id", id).eq("version", version).eq("status", "angefragt").select("id").maybeSingle();
+  if (error) return failed;
+  if (!data) return outdated;
+  refresh();
+  return { ok: true };
+}
+
+/** Gibt genau das Total frei, das die prüfende Person sieht. Die Datenbank legt die Preise in derselben Änderung ab. */
+export async function releaseOffer(input: z.input<typeof offerInput> & { expectedTotal: number }): Promise<Result> {
+  const parsed = offerInput.extend({ expectedTotal: z.number().int() }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Mindestens ein Ansatz ist ungültig." };
+  const { supabase } = await requireAdmin();
+  const { id, version, overrides, expectedTotal } = parsed.data;
+  const { project } = await getProject(id);
+  if (project.version !== version || project.status !== "angefragt") return outdated;
+  if (calculate(project.config, withOverrides(await getPriceBasis(), overrides)).total !== expectedTotal) {
+    return { ok: false, error: "Im Katalog hat sich ein Preis geändert. Lade die Seite neu und prüfe das Total nochmals." };
+  }
+  const { data, error } = await supabase
+    .from("projects").update({ status: "offeriert", price_overrides: overrides }).eq("id", id).eq("version", version).select("id").maybeSingle();
+  if (error) return failed;
+  if (!data) return outdated;
   refresh();
   return { ok: true };
 }

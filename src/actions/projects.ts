@@ -73,6 +73,7 @@ export async function changeStatus(projectId: string, status: string): Promise<R
   if (target.data === "angefragt" && findIssues(project.config).length > 0) {
     return { ok: false, error: "Es fehlen noch Angaben für die Anfrage." };
   }
+  if (project.status === "angefragt" && target.data === "offeriert") return failed; // nur über die geprüfte Freigabe
   const { data, error } = await supabase
     .from("projects").update({ status: target.data }).eq("id", project.id).eq("version", project.version).select("id").maybeSingle();
   if (error || !data) {

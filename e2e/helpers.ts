@@ -50,3 +50,9 @@ export const step = (page: Page, name: string) => page.getByRole("navigation", {
 export async function total(page: Page) {
   return Number((await page.getByTestId("total").innerText()).replace(/[^\d.]/g, ""));
 }
+
+/** Total inkl. MWST aus der Tabelle der Offerte. */
+export async function rowTotal(page: Page) {
+  const row = page.locator("dl > div").filter({ hasText: "Total inkl. MWST" }).last();
+  return Number((await row.locator("dd").innerText()).replace(/[^\d.]/g, ""));
+}

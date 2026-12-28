@@ -1,7 +1,13 @@
-import { formatFrancs, formatNumber, formatRappen, type Calculation } from "@/lib/domain/pricing";
+import type { ReactNode } from "react";
+import { formatFrancs, formatNumber, formatRappen, type Calculation, type PriceLine } from "@/lib/domain/pricing";
 import { unitLabels } from "@/lib/domain/types";
 
-export function PriceTable({ calculation }: { calculation: Calculation }) {
+const quantity = (line: PriceLine) => (line.unit === "pauschal" ? "pauschal" : `${formatNumber(line.quantity)} ${unitLabels[line.unit]}`);
+
+/** Mit `editPrice` ersetzt ein Eingabefeld den Ansatz; auf schmalen Bildschirmen steht die Menge dann bei der Position. */
+export function PriceTable({ calculation, editPrice }: { calculation: Calculation; editPrice?: (line: PriceLine) => ReactNode }) {
+  const priceColumn = editPrice ? "" : "max-sm:hidden print:table-cell";
+  const quantityColumn = editPrice ? "max-sm:hidden" : "";
   return (
     <div className="space-y-6">
       {calculation.sections.map((section) => (
@@ -18,25 +24,24 @@ export function PriceTable({ calculation }: { calculation: Calculation }) {
             <thead className="text-left text-muted">
               <tr className="border-b border-line">
                 <th scope="col" className="py-1.5 pr-2 font-normal">Position</th>
-                <th scope="col" className="py-1.5 pr-2 text-right font-normal">Menge</th>
-                <th scope="col" className="py-1.5 pr-2 text-right font-normal max-sm:hidden print:table-cell">Ansatz</th>
+                <th scope="col" className={`py-1.5 pr-2 text-right font-normal ${quantityColumn}`}>Menge</th>
+                <th scope="col" className={`py-1.5 pr-2 text-right font-normal ${priceColumn}`}>Ansatz</th>
                 <th scope="col" className="py-1.5 text-right font-normal">Betrag</th>
               </tr>
             </thead>
             <tbody>
               {section.lines.map((line) => (
-                <tr key={line.code} className="border-b border-line/70 align-top">
-                  <td className="py-1.5 pr-2">{line.label}</td>
-                  <td className="whitespace-nowrap py-1.5 pr-2 text-right">
-                    {line.unit === "pauschal" ? "pauschal" : `${formatNumber(line.quantity)} ${unitLabels[line.unit]}`}
-                  </td>
-                  <td className="whitespace-nowrap py-1.5 pr-2 text-right max-sm:hidden print:table-cell">{formatFrancs(line.price)}</td>
+                <tr key={line.code} className={`border-b border-line/70 ${editPrice ? "align-middle" : "align-top"}`}>
+                  <td className={`pr-2 ${editPrice ? "py-2.5 wrap-anywhere hyphens-auto" : "py-1.5"}`}>{line.label}{editPrice && <span className="block text-muted sm:hidden">{quantity(line)}</span>}</td>
+                  <td className={`whitespace-nowrap py-1.5 pr-2 text-right ${quantityColumn}`}>{quantity(line)}</td>
+                  <td className={`whitespace-nowrap py-1.5 pr-2 text-right ${priceColumn}`}>{editPrice?.(line) ?? formatFrancs(line.price)}</td>
                   <td className="whitespace-nowrap py-1.5 text-right">{formatRappen(line.amount)}</td>
                 </tr>
               ))}
               <tr>
-                <th scope="row" colSpan={2} className="py-1.5 text-left font-medium">Zwischentotal</th>
-                <td className="max-sm:hidden print:table-cell" />
+                <th scope="row" className="py-1.5 text-left font-medium">Zwischentotal</th>
+                <td className={quantityColumn} />
+                <td className={priceColumn} />
                 <td className="whitespace-nowrap py-1.5 text-right font-medium">{formatRappen(section.subtotal)}</td>
               </tr>
             </tbody>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   acrossCeiling, alongWalls, contains, distance, distribute, isValidPolygon, isValidShape, roomMetrics, shapePoints, type Point,
 } from "@/lib/domain/geometry";
-import { calculate } from "@/lib/domain/pricing";
+import { calculate, withOverrides } from "@/lib/domain/pricing";
 import { findIssues } from "@/lib/domain/project";
 import { projectConfigSchema, type Shape } from "@/lib/domain/types";
 import { basis, config } from "./fixtures";
@@ -49,6 +49,19 @@ describe("Geometrie", () => {
     expect(total(alongWalls(points, 700, 5))).toBeCloseTo(700, 0);
     expect(total(acrossCeiling(points, 900))).toBeCloseTo(900, 0);
     expect(total(alongWalls(points, 99_999, 0))).toBeCloseTo(1800, 0);
+  });
+});
+
+describe("Angepasste Ansätze", () => {
+  it("gelten in allen Räumen, auch bei 0, und lassen den Katalog unberührt", () => {
+    const project = config();
+    project.rooms.push({ ...project.rooms[0], id: crypto.randomUUID() });
+    const original = basis();
+    const prices = (overrides: Record<string, number>) =>
+      calculate(project, withOverrides(original, overrides)).sections.flatMap((s) => s.lines).filter((l) => l.code === "matt").map((l) => l.price);
+    expect(prices({ matt: 80, unbekannt: 5 })).toEqual([80, 80]);
+    expect(prices({ matt: 0 })).toEqual([]);
+    expect(prices({})).toEqual([100, 100]);
   });
 });
 

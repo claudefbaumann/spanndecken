@@ -5,21 +5,22 @@ import logo from "@/assets/logo.png";
 import { AppHeader } from "@/components/app-header";
 import { PriceTable } from "@/components/price-table";
 import { PrintButton } from "@/components/print-button";
+import { RoomSummary } from "@/components/room-summary";
 import { Notice } from "@/components/ui/controls";
 import { buttonClass } from "@/components/ui/controls-class";
 import { getProject } from "@/lib/data";
 import { calculate } from "@/lib/domain/pricing";
+import { formatDate } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Richtofferte" };
+export const metadata: Metadata = { title: "Offerte" };
 
 export default async function Page({ params }: PageProps<"/projekte/[id]/offerte">) {
   const { id } = await params;
   const { project, basis, user } = await getProject(id);
   const { contact, site, rooms } = project.config;
-  const { settings, catalog } = basis;
+  const { settings } = basis;
   const calculation = calculate(project.config, basis);
-  const label = (code: string) => catalog.find((item) => item.code === code)?.label;
-  const date = new Date(project.updated_at).toLocaleDateString("de-CH", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Zurich" });
+  const released = project.released_at;
   const company = [settings.company_name, ...settings.company_address.split("\n"), settings.company_phone, settings.company_email].filter(Boolean);
 
   return (
@@ -41,26 +42,20 @@ export default async function Page({ params }: PageProps<"/projekte/[id]/offerte
               <div>{contact.email}</div>
             </address>
           </div>
-          <h1 className="mt-10 text-3xl font-semibold tracking-tight">Richtofferte</h1>
-          <p className="mt-1 text-muted">{project.title}, Stand {date}</p>
+          <h1 className="mt-10 text-3xl font-semibold tracking-tight">{released ? "Offerte" : "Richtofferte"}</h1>
+          <p className="mt-1 text-muted">{project.title}, {released ? `Preise vom ${formatDate(released, "long")}` : `Stand ${formatDate(project.updated_at, "long")}`}</p>
           {calculation.usesPlaceholders && (
             <div className="mt-5 print:border print:border-notice-ink"><Notice>Beispielrechnung: Die Ansätze sind Platzhalter und keine echten Preise.</Notice></div>
           )}
-          <ul className="mt-6 space-y-1 text-sm">
-            {rooms.map((room) => (
-              <li key={room.id}>
-                <strong className="font-medium">{room.name}:</strong> Raumhöhe {room.heightCm} cm, Abhängehöhe {label(room.height)}, {label(room.surface)},{" "}
-                {room.color === "wunschfarbe" ? `Wunschfarbe ${room.customHex}` : label(room.color)}
-                {room.estimated && ", Masse geschätzt"}
-              </li>
-            ))}
-          </ul>
+          <div className="mt-6"><RoomSummary rooms={rooms} catalog={basis.catalog} /></div>
           {rooms.some((room) => room.estimated) && (
             <div className="mt-5 print:border print:border-notice-ink"><Notice>Geschätzte Masse sind vor der Bestellung vor Ort zu messen. Der Preis kann sich dadurch ändern.</Notice></div>
           )}
           <div className="mt-8"><PriceTable calculation={calculation} /></div>
           {contact.note && <p className="mt-8 whitespace-pre-wrap text-sm"><strong className="font-medium">Bemerkung:</strong> {contact.note}</p>}
-          <p className="mt-8 text-sm text-muted">Unverbindlicher Richtpreis auf Basis der gemachten Angaben. Der verbindliche Preis folgt nach Prüfung oder Besichtigung vor Ort.</p>
+          <p className="mt-8 text-sm text-muted">{released
+            ? "Geprüfte Offerte auf Basis der gemachten Angaben. Spätere Preisänderungen haben keinen Einfluss darauf."
+            : "Unverbindlicher Richtpreis auf Basis der gemachten Angaben. Der verbindliche Preis folgt nach Prüfung oder Besichtigung vor Ort."}</p>
         </article>
       </main>
     </>

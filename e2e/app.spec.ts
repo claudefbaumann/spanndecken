@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createPerson, mailLink, newProject, password, service, signIn, step, total } from "./helpers";
+import { createPerson, mailLink, newProject, password, rowTotal, service, signIn, step, total } from "./helpers";
 
 test("Registrierung mit Bestätigung per E-Mail", async ({ page }) => {
   const email = `neu-${crypto.randomUUID()}@example.test`;
@@ -113,8 +113,39 @@ test("Konfigurieren, speichern, anfragen, offerieren", async ({ page, browser })
   const admin = await context.newPage();
   await signIn(admin, await createPerson("admin"));
   await admin.goto(`/projekte/${id}`);
-  await admin.getByLabel("Status").selectOption("offeriert");
-  await expect(admin.getByText("Offeriert", { exact: true }).first()).toBeVisible();
+  await admin.getByRole("link", { name: "Prüfen und freigeben" }).click();
+  await expect(admin).toHaveURL(new RegExp(`/admin/anfragen/${id}$`));
+  await admin.setViewportSize({ width: 360, height: 740 });
+  expect(await admin.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await admin.setViewportSize({ width: 1440, height: 900 });
+  const before = await rowTotal(admin);
+  await admin.getByRole("button", { name: "Ansatz Hochglanz erhöhen" }).first().click();
+  await expect(admin.getByText("Der Kunde sieht zurzeit")).toBeVisible();
+  await admin.getByRole("button", { name: "Anpassungen speichern" }).click();
+  await expect(admin.getByRole("button", { name: "Anpassungen speichern" })).toBeHidden();
+  const adjusted = await rowTotal(admin);
+  expect(adjusted).toBeGreaterThan(before);
+
+  // Ändert sich der Katalog während der Prüfung, wird nicht blind freigegeben.
+  const travel = service().from("catalog_items");
+  await travel.update({ price: 130 }).eq("code", "anfahrt");
+  try {
+    await admin.getByRole("button", { name: "Offerte freigeben" }).click();
+    await admin.getByRole("button", { name: "Freigeben", exact: true }).click();
+    await expect(admin.getByText("Im Katalog hat sich ein Preis geändert")).toBeVisible();
+    await admin.reload();
+    expect(await rowTotal(admin)).toBeGreaterThan(adjusted);
+    const approved = await rowTotal(admin);
+    await admin.getByRole("button", { name: "Offerte freigeben" }).click();
+    await admin.getByRole("button", { name: "Freigeben", exact: true }).click();
+    await expect(admin.getByText("Die Preise sind mit der Offerte abgelegt")).toBeVisible();
+    await service().from("catalog_items").update({ price: 100 }).eq("code", "anfahrt");
+    await page.goto(`/projekte/${id}/offerte`);
+    await expect(page.getByRole("heading", { name: "Offerte", exact: true })).toBeVisible();
+    expect(await rowTotal(page)).toBe(approved);
+  } finally {
+    await service().from("catalog_items").update({ price: 100 }).eq("code", "anfahrt");
+  }
   await context.close();
   await page.goto(`/projekte/${id}`);
   await expect(page.getByText("Offeriert", { exact: true })).toBeVisible();
@@ -245,7 +276,9 @@ test("Admin pflegt Katalog", async ({ page }) => {
   await light.getByRole("button", { name: "Eintrag hinzufügen" }).click();
   const form = page.getByRole("form", { name: "neuer Eintrag" });
   await form.getByLabel("Bezeichnung").fill(label);
-  await form.getByLabel("Ansatz CHF").fill("123.45");
+  await form.getByRole("textbox", { name: "Ansatz neuer Eintrag" }).fill("122.45");
+  await form.getByRole("button", { name: "Ansatz neuer Eintrag erhöhen" }).click();
+  await expect(form.getByRole("textbox", { name: "Ansatz neuer Eintrag" })).toHaveValue("123.45");
   await form.getByRole("button", { name: "neuer Eintrag speichern" }).click();
   const row = page.getByRole("form", { name: label });
   await expect(row).toBeVisible();
@@ -257,6 +290,19 @@ test("Admin pflegt Katalog", async ({ page }) => {
   await step(page, "Licht");
   await expect(page.getByLabel("Einbauspot DALI", { exact: true })).toBeVisible();
   await expect(page.getByLabel(label, { exact: true })).toBeHidden();
+});
+
+test("Nur Admins bestimmen neue Admins aus den Registrierten", async ({ page }) => {
+  const person = await createPerson();
+  await signIn(page, await createPerson("admin"));
+  await page.goto("/admin/benutzer");
+  const registered = page.getByRole("region", { name: "Registrierte" });
+  await registered.getByRole("searchbox").fill(person);
+  await expect(registered.getByRole("listitem")).toHaveCount(1);
+  await registered.getByRole("button", { name: "Zum Admin machen" }).click();
+  await registered.getByRole("dialog").getByRole("button", { name: "Zum Admin machen" }).click();
+  await expect(page.getByRole("region", { name: "Administratoren" }).getByText(person)).toBeVisible();
+  await expect(registered.getByText("Niemand gefunden.")).toBeVisible();
 });
 
 test("Smartphone ohne waagrechtes Scrollen", async ({ page }) => {

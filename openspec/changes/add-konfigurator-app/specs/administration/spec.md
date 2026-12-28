@@ -5,7 +5,7 @@ Admins MUST Bezeichnung, Einheit, Ansatz, Reihenfolge und Verfügbarkeit aller K
 
 #### Scenario: Preis ändern
 - **WHEN** ein Admin einen Ansatz speichert
-- **THEN** gilt er sofort für alle Entwürfe, aber nicht für bereits angefragte Projekte
+- **THEN** gilt er sofort für alle Entwürfe, aber nicht für freigegebene Offerten
 
 #### Scenario: Option deaktivieren
 - **WHEN** ein Admin eine Option deaktiviert
@@ -19,10 +19,10 @@ Admins MUST Firmenangaben, MWST-Satz, Mindestbetrag und Grenzwert der Raumhöhe 
 - **THEN** rechnen Entwürfe mit dem neuen Satz
 
 ### Requirement: Projekte aller Benutzer
-Admins MUST alle Projekte suchen, öffnen, bearbeiten und ihren Status ändern können.
+Admins MUST alle Projekte suchen und öffnen und bis zur Freigabe bearbeiten können.
 
 #### Scenario: Offerieren
-- **WHEN** ein Admin ein angefragtes Projekt auf «Offeriert» setzt
+- **WHEN** ein Admin eine Anfrage freigibt
 - **THEN** sieht der Benutzer den neuen Status
 
 ### Requirement: Benutzerrollen

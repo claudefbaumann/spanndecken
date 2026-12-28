@@ -88,9 +88,49 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
     expect((await anna.from("projects").delete().eq("id", project).select()).data).toEqual([]);
     expect((await status(anna, "entwurf")).data!.price_snapshot).toBeNull();
     await status(anna, "angefragt");
+    expect((await status(admin, "angenommen")).error?.code).toBe("42501"); // zuerst freigeben
     expect((await status(admin, "offeriert")).data!.status).toBe("offeriert");
     expect((await status(anna, "entwurf")).error?.code).toBe("42501");
+    await status(admin, "angefragt");
     await status(admin, "entwurf");
+  });
+
+  it("legt bei der Freigabe die dann gültigen Preise ab und sperrt die Offerte", async () => {
+    const change = (client: SupabaseClient, values: object) =>
+      client.from("projects").update(values).eq("id", project).select("price_snapshot, price_overrides, requested_at, released_at").single();
+    const { data: item } = await service.from("catalog_items")
+      .insert({ code: `test-${crypto.randomUUID().slice(0, 8)}`, group: "extra", label: "Testposition", unit: "stk", price: 10, active: false, placeholder: true }).select("id, code").single();
+    const setPrice = (price: number) => service.from("catalog_items").update({ price }).eq("id", item!.id);
+    const stored = (row: { price_snapshot: { catalog: { code: string; price: number; placeholder: boolean }[] } }, code: string) => row.price_snapshot.catalog.find((c) => c.code === code);
+    try {
+      expect((await change(anna, { price_overrides: { matt: 1 } })).error?.code).toBe("42501");
+      const requested = (await change(anna, { status: "angefragt" })).data!;
+      expect(requested).toMatchObject({ released_at: null, price_overrides: {} });
+      expect(requested.requested_at).not.toBeNull();
+      expect((await change(anna, { price_overrides: { matt: 1 } })).error?.code).toBe("42501");
+      expect((await change(admin, { price_overrides: { matt: -1 } })).error?.code).toBe("23514");
+      expect((await change(admin, { price_overrides: { matt: "gratis" } })).error?.code).toBe("23514");
+      expect((await change(admin, { config: { v: 1, geprueft: true } })).error).toBeNull();
+
+      await setPrice(20);
+      const released = (await change(admin, { status: "offeriert", price_overrides: { matt: 77.5 } })).data!;
+      expect(released.released_at).not.toBeNull();
+      expect(stored(released, item!.code)).toMatchObject({ price: 20, placeholder: true });
+      expect(stored(released, "matt")).toMatchObject({ price: 77.5, placeholder: false });
+
+      await setPrice(30);
+      const read = await anna.from("projects").select("price_snapshot").eq("id", project).single();
+      expect(stored(read.data!, item!.code)?.price).toBe(20);
+      for (const values of [{ title: "x" }, { config: { v: 1 } }, { price_overrides: {} }, { status: "entwurf" }]) {
+        expect((await change(admin, values)).error?.code).toBe("42501");
+      }
+      expect((await change(admin, { status: "angefragt" })).data!.released_at).toBeNull();
+      expect(stored((await change(admin, { status: "offeriert" })).data!, item!.code)?.price).toBe(30);
+    } finally {
+      await change(admin, { status: "angefragt" });
+      await change(admin, { status: "entwurf" });
+      await service.from("catalog_items").delete().eq("id", item!.id);
+    }
   });
 
   it("begrenzt Auswertungen von Fotos", async () => {

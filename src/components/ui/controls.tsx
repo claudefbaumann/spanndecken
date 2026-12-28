@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { buttonClass, inputClass, type ButtonVariant } from "./controls-class";
 
@@ -73,6 +74,31 @@ export function NumberField({ value, onChange, min, max, decimals = 0, nullable,
           onBlur={() => { setDraft(null); setProblem(undefined); }} />
       )}
     </Field>
+  );
+}
+
+/** Ansatz in Franken: überschreiben oder mit den Pfeilen um einen Franken ändern. */
+export function PriceInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const parsed = parseNumber(value);
+  const change = (difference: number) => onChange(String(Math.max(0, Math.round(((parsed ?? 0) + difference) * 100) / 100)));
+  // Mit der Tastatur wirken die Pfeiltasten direkt im Feld, darum braucht es keinen eigenen Tab-Halt.
+  const arrow = "flex h-6 w-7 items-center justify-center sm:w-9 hover:bg-brand-soft disabled:opacity-35";
+  // Etwas höher als andere Felder, damit jeder Pfeil 24 Pixel hoch ist; der Rand gleicht es in der Zeile aus.
+  return (
+    <div className="-my-[3px] flex h-[3.125rem] w-24 sm:w-32 overflow-hidden rounded-lg border border-control bg-surface has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand">
+      <input aria-label={label} aria-invalid={parsed === null || parsed < 0 ? true : undefined} inputMode="decimal" autoComplete="off" value={value}
+        className="w-0 flex-1 px-2 text-right text-base tabular-nums outline-none aria-invalid:text-danger"
+        onChange={(event) => onChange(event.target.value)} onFocus={(event) => event.target.select()}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          event.preventDefault();
+          change(event.key === "ArrowUp" ? 1 : -1);
+        }} />
+      <div className="border-l border-line">
+        <button type="button" tabIndex={-1} className={arrow} aria-label={`${label} erhöhen`} onClick={() => change(1)}><ChevronUp size={18} aria-hidden /></button>
+        <button type="button" tabIndex={-1} className={arrow} aria-label={`${label} senken`} disabled={parsed === 0} onClick={() => change(-1)}><ChevronDown size={18} aria-hidden /></button>
+      </div>
+    </div>
   );
 }
 

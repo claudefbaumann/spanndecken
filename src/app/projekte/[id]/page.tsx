@@ -14,7 +14,7 @@ export default async function Page({ params }: PageProps<"/projekte/[id]">) {
     <>
       <AppHeader isAdmin={user.isAdmin} />
       <Configurator key={`${project.id}-${project.version}`} isAdmin={user.isAdmin} basis={basis} initialFiles={files} photoMeasurement={photoMeasurementEnabled()}
-        project={{ id: project.id, title: project.title, status: project.status, version: project.version, config: project.config }} />
+        project={{ id: project.id, title: project.title, status: project.status, version: project.version, config: project.config, released: project.released_at !== null }} />
     </>
   );
 }

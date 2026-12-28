@@ -55,6 +55,10 @@ export type Settings = z.infer<typeof settingsSchema>;
 export const priceBasisSchema = z.object({ catalog: z.array(catalogItemSchema), settings: settingsSchema });
 export type PriceBasis = z.infer<typeof priceBasisSchema>;
 
+/** Ansätze, die nur für eine einzelne Offerte gelten: Code und Preis. */
+export const priceOverridesSchema = z.record(z.string().max(60), z.number().min(0).max(1_000_000));
+export type PriceOverrides = z.infer<typeof priceOverridesSchema>;
+
 // Masse in cm. Obergrenze 100 m pro Seite.
 const length = z.number().min(10).max(10_000);
 const coordinate = z.number().min(-10_000).max(20_000);

@@ -3,7 +3,7 @@
 import { Check, Plus } from "lucide-react";
 import { useState, useTransition } from "react";
 import { addCatalogItem, updateCatalogItem, type CatalogInput } from "@/actions/admin";
-import { Button, Notice, parseNumber } from "@/components/ui/controls";
+import { Button, Notice, parseNumber, PriceInput } from "@/components/ui/controls";
 import { inputClass } from "@/components/ui/controls-class";
 import { finishes, priceUnits, symbols, unitLabels, type CatalogGroup, type CatalogItem, type Finish, type PriceUnit, type SymbolKind } from "@/lib/domain/types";
 
@@ -27,7 +27,7 @@ export function CatalogEditor({ catalog }: { catalog: CatalogItem[] }) {
   const placeholders = catalog.filter((item) => item.placeholder).length;
   return (
     <div className="space-y-10">
-      <p className="max-w-prose text-muted">Änderungen gelten sofort für alle Entwürfe. Bereits angefragte Projekte behalten ihre Preise.</p>
+      <p className="max-w-prose text-muted">Änderungen gelten sofort für alle Entwürfe. Freigegebene Offerten behalten ihre Preise. Mit den Pfeilen änderst du einen Ansatz um einen Franken.</p>
       {placeholders > 0 && <Notice>{placeholders} Einträge haben noch einen Platzhalterpreis. Trage den echten Ansatz ein und entferne das Häkchen bei «Platzhalter».</Notice>}
       {groups.map((group) => <Group key={group.id} group={group} items={catalog.filter((item) => item.group === group.id)} />)}
     </div>
@@ -90,7 +90,7 @@ function Row({ group, item, onDone }: { group: CatalogGroup; item: CatalogInput 
     <li className={`px-4 py-4 ${draft.active ? "" : "bg-paper/70"}`}>
       <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); save(); }} aria-label={name}>
         <label className="min-w-52 flex-1"><span className={small}>Bezeichnung</span><input className={inputClass} value={draft.label} maxLength={120} required onChange={(e) => set({ label: e.target.value })} /></label>
-        <label className="w-28"><span className={small}>Ansatz CHF</span><input className={`${inputClass} text-right tabular-nums`} inputMode="decimal" value={draft.price} onChange={(e) => set({ price: e.target.value })} /></label>
+        <div><span className={small} aria-hidden="true">Ansatz CHF</span><PriceInput label={`Ansatz ${name}`} value={draft.price} onChange={(price) => set({ price })} /></div>
         <label className="w-28"><span className={small}>pro</span>
           <select className={inputClass} value={draft.unit} onChange={(e) => set({ unit: e.target.value as PriceUnit })}>{priceUnits.map((unit) => <option key={unit} value={unit}>{unitLabels[unit]}</option>)}</select>
         </label>

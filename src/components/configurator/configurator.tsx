@@ -3,7 +3,7 @@
 import { Check, CircleAlert, Plus, Printer, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type MouseEvent } from "react";
 import { changeStatus, deleteFile } from "@/actions/projects";
 import { PriceTable } from "@/components/price-table";
 import { Viewer } from "@/components/scene/viewer";
@@ -14,7 +14,7 @@ import { StatusBadge } from "@/components/ui/status";
 import type { ProjectFile } from "@/lib/data";
 import { calculate, formatRappen } from "@/lib/domain/pricing";
 import { findIssues, isValidZip, newRoom, steps, type Issue, type StepId } from "@/lib/domain/project";
-import { projectStatuses, statusLabels, type PriceBasis, type ProjectConfig, type ProjectStatus, type Room } from "@/lib/domain/types";
+import { type PriceBasis, type ProjectConfig, type ProjectStatus, type Room } from "@/lib/domain/types";
 import { FileSection } from "./files";
 import { PhotoMeasure } from "./photo-measure";
 import { CeilingStep, QuantityStep, RoomStep } from "./room-steps";
@@ -23,7 +23,7 @@ import { savedVersions, useAutosave, type SaveState } from "./use-autosave";
 const roomStepIds: StepId[] = ["raum", "decke", "licht", "extras"];
 
 type Props = {
-  project: { id: string; title: string; status: ProjectStatus; version: number; config: ProjectConfig };
+  project: { id: string; title: string; status: ProjectStatus; version: number; config: ProjectConfig; released: boolean };
   basis: PriceBasis; initialFiles: ProjectFile[]; isAdmin: boolean; photoMeasurement: boolean;
 };
 
@@ -40,7 +40,7 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
   const details = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
-  const readOnly = project.status !== "entwurf" && !isAdmin;
+  const readOnly = project.status !== "entwurf" && !(isAdmin && project.status === "angefragt");
   const { state, flush } = useAutosave(project.id, project.version, { title, config }, !readOnly);
 
   // Nach «Zurück» im Browser kann die Seite aus dem Zwischenspeicher stammen.
@@ -82,6 +82,10 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
     if (!result.ok) return setStatusError(result.error);
     router.refresh();
   });
+  const openAfterSaving = (href: string) => async (event: MouseEvent) => {
+    event.preventDefault();
+    if (readOnly || (await flush())) router.push(href);
+  };
   function request() {
     setShowIssues(true);
     if (issues.length > 0) return goTo("kontakt");
@@ -119,7 +123,8 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
         <div ref={panel} tabIndex={-1} role="group" aria-label={steps[stepIndex].label} className="flex-1 scroll-mt-[42dvh] space-y-6 px-4 py-6 outline-none sm:px-6 lg:overflow-y-auto">
           {readOnly && (
             <Notice>
-              {project.status === "angefragt" ? "Dieses Projekt ist angefragt und darum schreibgeschützt. Ziehe die Anfrage zurück, um es zu ändern." : "Dieses Projekt ist abgeschlossen und schreibgeschützt."}
+              {project.status === "angefragt" ? "Dieses Projekt ist angefragt und darum schreibgeschützt. Ziehe die Anfrage zurück, um es zu ändern." : isAdmin ? "Die Preise dieser Offerte sind abgelegt. Nimm die Freigabe zurück, um sie zu ändern."
+                : project.status === "offeriert" ? "Deine Offerte ist bereit. Das Projekt ist darum schreibgeschützt." : "Dieses Projekt ist abgeschlossen und schreibgeschützt."}
             </Notice>
           )}
 
@@ -233,22 +238,21 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
           {statusError && <p role="alert" className="mb-2 text-sm text-danger">{statusError}</p>}
           <div className="flex items-end justify-between gap-3">
             <button type="button" className="rounded text-left" onClick={() => details.current?.showModal()}>
-              <span className="block text-sm text-muted">Richtpreis inkl. MWST</span>
+              <span className="block text-sm text-muted">{project.released ? "Preis" : "Richtpreis"} inkl. MWST</span>
               <span className="block text-2xl font-semibold tracking-tight" data-testid="total">{formatRappen(calculation.total)}</span>
               <span className="text-sm underline underline-offset-4">Aufschlüsselung</span>
             </button>
             {isAdmin && project.status !== "entwurf" ? (
-              <label className="text-sm">
-                <span className="mb-1 block text-muted">Status</span>
-                <select className={inputClass} value={project.status} disabled={pending} onChange={(event) => moveTo(event.target.value as ProjectStatus)}>
-                  {projectStatuses.map((s) => <option key={s} value={s}>{statusLabels[s]}</option>)}
-                </select>
-              </label>
+              <Link href={`/admin/anfragen/${project.id}`} className={buttonClass("primary")} onClick={openAfterSaving(`/admin/anfragen/${project.id}`)}>
+                {project.status === "angefragt" ? "Prüfen und freigeben" : "Zur Offerte"}
+              </Link>
             ) : project.status === "entwurf" ? (
               <Button disabled={pending} onClick={request}>{pending ? "Einen Moment …" : "Offerte anfragen"}</Button>
             ) : project.status === "angefragt" ? (
               <Button variant="secondary" disabled={pending} onClick={() => moveTo("entwurf")}>Anfrage zurückziehen</Button>
-            ) : null}
+            ) : (
+              <Link href={`/projekte/${project.id}/offerte`} className={buttonClass("primary")}>Offerte ansehen</Link>
+            )}
           </div>
         </footer>
       </div>
@@ -261,8 +265,8 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
         {calculation.usesPlaceholders && <div className="mb-5"><Notice>Beispielpreise: Die Ansätze sind Platzhalter und keine echten Preise.</Notice></div>}
         <PriceTable calculation={calculation} />
         <Link href={`/projekte/${project.id}/offerte`} className={buttonClass("secondary", "mt-6")}
-          onClick={async (event) => { event.preventDefault(); if (readOnly || (await flush())) router.push(`/projekte/${project.id}/offerte`); }}>
-          <Printer size={17} aria-hidden /> Richtofferte ansehen
+          onClick={openAfterSaving(`/projekte/${project.id}/offerte`)}>
+          <Printer size={17} aria-hidden /> {project.released ? "Offerte" : "Richtofferte"} ansehen
         </Link>
       </dialog>
     </main>

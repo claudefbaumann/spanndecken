@@ -2,9 +2,10 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
+import { withOverrides } from "@/lib/domain/pricing";
 import { createClient } from "@/lib/supabase/server";
 import {
-  catalogItemSchema, priceBasisSchema, projectConfigSchema, projectStatuses, settingsSchema, type PriceBasis,
+  catalogItemSchema, priceBasisSchema, priceOverridesSchema, projectConfigSchema, projectStatuses, settingsSchema, type PriceBasis, type ProjectStatus,
 } from "@/lib/domain/types";
 
 export const fileKinds = ["grundriss", "bestand", "einbauten", "druckmotiv", "vermessung"] as const;
@@ -55,10 +56,22 @@ const projectSchema = z.object({
   status: z.enum(projectStatuses),
   config: projectConfigSchema,
   price_snapshot: priceBasisSchema.nullable(),
+  price_overrides: priceOverridesSchema,
+  requested_at: z.string().nullable(),
+  released_at: z.string().nullable(),
   version: z.number(),
   created_at: z.string(),
   updated_at: z.string(),
 });
+
+/**
+ * Entwürfe rechnen mit aktuellen Preisen, freigegebene Offerten mit den abgelegten. Während der Prüfung sehen Admins,
+ * was sie freigeben würden, und der Benutzer weiterhin die Preise seiner Anfrage.
+ */
+export function basisFor(project: Pick<z.infer<typeof projectSchema>, "status" | "price_snapshot" | "price_overrides">, current: PriceBasis, isAdmin: boolean) {
+  if (project.status === "angefragt" && isAdmin) return withOverrides(current, project.price_overrides);
+  return project.price_snapshot ?? current;
+}
 
 export type ProjectFile = { id: string; kind: FileKind; name: string; mime_type: string; room_id: string | null; url: string | null };
 
@@ -69,7 +82,7 @@ export async function getProject(id: string) {
   if (error) throw new Error("Projekt konnte nicht geladen werden", { cause: error });
   if (!data) notFound();
   const project = projectSchema.parse(data);
-  const basis = project.price_snapshot ?? (await getPriceBasis());
+  const basis = basisFor(project, await getPriceBasis(), user.isAdmin);
   return { project, basis, user };
 }
 
@@ -84,17 +97,25 @@ export async function getProjectFiles(projectId: string): Promise<ProjectFile[]>
   return data.map(({ path, ...file }) => ({ ...file, url: urls.get(path) ?? null }));
 }
 
-export async function listProjects(scope: "own" | "all") {
+export async function listProjects(scope: "own" | "all", statuses?: ProjectStatus[]) {
   const { supabase, user } = scope === "all" ? await requireAdmin() : await requireUser();
   let query = supabase
     .from("projects")
-    .select("id, title, status, updated_at, config, price_snapshot, owner:profiles(email, full_name)")
+    .select("id, title, status, updated_at, config, price_snapshot, price_overrides, requested_at, released_at, owner:profiles(email, full_name)")
     .order("updated_at", { ascending: false })
     .limit(500);
   if (scope === "own") query = query.eq("owner_id", user.id);
+  if (statuses) query = query.in("status", statuses);
   const { data, error } = await query;
   if (error) throw new Error("Projekte konnten nicht geladen werden", { cause: error });
-  const row = projectSchema.pick({ id: true, title: true, status: true, updated_at: true, config: true, price_snapshot: true })
+  const row = projectSchema.omit({ owner_id: true, version: true, created_at: true })
     .extend({ owner: z.object({ email: z.string(), full_name: z.string() }).nullable() });
   return z.array(row).parse(data);
+}
+
+export async function countOpenRequests() {
+  const { supabase } = await requireAdmin();
+  const { count, error } = await supabase.from("projects").select("id", { count: "exact", head: true }).eq("status", "angefragt");
+  if (error) throw new Error("Offertanfragen konnten nicht gezählt werden", { cause: error });
+  return count ?? 0;
 }
