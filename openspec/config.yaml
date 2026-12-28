@@ -1,0 +1,8 @@
+schema: spec-driven
+
+context: |
+  Spanndecken-Konfigurator: Web-App zum Konfigurieren und Kalkulieren von Spanndecken.
+  Alle Artefakte auf Deutsch in Schweizer Schreibweise (ss statt ß); Schlüsselwörter SHALL/MUST bleiben Englisch.
+  Jede fachliche Vorgabe des Auftraggebers wird zuerst hier spezifiziert und erst danach umgesetzt.
+  Das Repository ist öffentlich: keine echten Preise, Kundendaten, Kontaktdaten oder Zugangsdaten in Dateien.
+  Annahmen, die der Auftraggeber nicht bestätigt hat, werden als «Annahme» gekennzeichnet.

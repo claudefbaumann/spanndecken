@@ -1,0 +1,175 @@
+import { expect, test } from "@playwright/test";
+import { createPerson, mailLink, newProject, password, service, signIn, step, total } from "./helpers";
+
+test("Registrierung mit Bestätigung per E-Mail", async ({ page }) => {
+  const email = `neu-${crypto.randomUUID()}@example.test`;
+  await page.goto("/projekte");
+  await expect(page).toHaveURL(/\/anmelden\?weiter=/);
+  await page.getByRole("link", { name: "Neues Konto erstellen" }).click();
+  await page.getByLabel("Vor- und Nachname").fill("Neue Person");
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByLabel("Passwort").fill("kurz");
+  await page.getByRole("button", { name: "Konto erstellen" }).click();
+  await expect(page.getByLabel("Passwort")).toHaveAttribute("aria-invalid", "true");
+  await page.getByLabel("Passwort").fill(password);
+  await page.getByRole("button", { name: "Konto erstellen" }).click();
+  await expect(page.getByText("Bestätige deine Adresse")).toBeVisible();
+  await page.goto(await mailLink(email));
+  await expect(page).toHaveURL(/\/projekte$/);
+  await expect(page.getByRole("heading", { name: "Deine erste Spanndecke" })).toBeVisible();
+});
+
+test("Passwort zurücksetzen", async ({ page }) => {
+  const email = await createPerson();
+  await page.goto("/passwort-vergessen");
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByRole("button", { name: "Link anfordern" }).click();
+  await expect(page.getByText("Falls ein Konto")).toBeVisible();
+  await page.goto(await mailLink(email));
+  await expect(page).toHaveURL(/\/passwort-neu$/);
+  await page.getByLabel("Neues Passwort").fill("ganz-anderer-satz-9");
+  await page.getByRole("button", { name: "Passwort speichern" }).click();
+  await expect(page).toHaveURL(/\/projekte$/);
+});
+
+test("Konfigurieren, speichern, anfragen, offerieren", async ({ page, browser }) => {
+  const problems: string[] = [];
+  page.on("console", (message) => { if (message.type() === "error") problems.push(message.text()); });
+  page.on("pageerror", (error) => problems.push(error.message));
+
+  await signIn(page, await createPerson());
+  await newProject(page);
+  const start = await total(page);
+  expect(start).toBeGreaterThan(0);
+
+  await page.getByLabel("Projektname").fill("Praxis Muster");
+  await page.getByLabel("Länge").fill("6,5");
+  await expect(page.getByRole("definition").filter({ hasText: /^26 m²$/ })).toBeVisible();
+  await step(page, "Decke");
+  await page.getByText("Hochglanz").click();
+  await step(page, "Licht");
+  await page.getByRole("button", { name: "Einbauspot Standard erhöhen" }).click({ clickCount: 4 });
+  await expect(page.getByLabel("Einbauspot Standard", { exact: true })).toHaveValue("4");
+  await page.getByRole("button", { name: "Raum hinzufügen" }).click();
+  await expect(page.getByRole("button", { name: "Raum 2", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const configured = await total(page);
+  expect(configured).toBeGreaterThan(start * 1.8);
+  await expect(page.getByText("Gespeichert")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel("Projektname")).toHaveValue("Praxis Muster");
+  expect(await total(page)).toBe(configured);
+
+  await page.getByRole("button", { name: "Offerte anfragen" }).click();
+  await expect(page.getByText("Für die Anfrage fehlt noch:")).toBeVisible();
+  await page.getByLabel("Name", { exact: true }).fill("Muster");
+  await page.getByRole("textbox", { name: "Telefon" }).fill("031 000 00 00");
+  await page.getByRole("button", { name: "Vierstellige PLZ angeben" }).click();
+  await page.getByLabel("PLZ").fill("3000");
+  await page.getByRole("button", { name: "Offerte anfragen" }).click();
+  await expect(page.getByText("Angefragt", { exact: true })).toBeVisible();
+  await step(page, "Raum");
+  await expect(page.getByLabel("Länge")).toBeDisabled();
+
+  const id = page.url().split("/").pop();
+  await page.goto(`/projekte/${id}/offerte`);
+  await expect(page.getByRole("heading", { name: "Richtofferte" })).toBeVisible();
+  await expect(page.getByText("Beispielrechnung")).toBeVisible();
+
+  // Fremde sehen das Projekt nicht, Admins können es offerieren.
+  const other = await browser.newPage();
+  await signIn(other, await createPerson());
+  await other.goto(`/projekte/${id}`);
+  await expect(other.getByRole("heading", { name: "Nicht gefunden" })).toBeVisible();
+  await other.goto("/admin");
+  await expect(other.getByRole("heading", { name: "Nicht gefunden" })).toBeVisible();
+  await other.close();
+
+  const context = await browser.newContext();
+  const admin = await context.newPage();
+  await signIn(admin, await createPerson("admin"));
+  await admin.goto(`/projekte/${id}`);
+  await admin.getByLabel("Status").selectOption("offeriert");
+  await expect(admin.getByText("Offeriert", { exact: true }).first()).toBeVisible();
+  await context.close();
+  await page.goto(`/projekte/${id}`);
+  await expect(page.getByText("Offeriert", { exact: true })).toBeVisible();
+
+  expect(problems).toEqual([]);
+});
+
+test("Gleichzeitige Bearbeitung überschreibt nichts", async ({ page, context }) => {
+  await signIn(page, await createPerson());
+  await newProject(page);
+  const second = await context.newPage();
+  await second.goto(page.url());
+  await second.getByLabel("Projektname").fill("Zweites Fenster");
+  await expect(second.getByText("Speichert …")).toBeVisible();
+  await expect(second.getByText("Gespeichert")).toBeVisible();
+  await page.getByLabel("Projektname").fill("Erstes Fenster");
+  await expect(page.getByText("an anderer Stelle geändert")).toBeVisible();
+  const { data } = await service().from("projects").select("title").eq("id", page.url().split("/").pop());
+  expect(data).toEqual([{ title: "Zweites Fenster" }]);
+});
+
+test("Dateien und Freiform", async ({ page }) => {
+  await signIn(page, await createPerson());
+  await newProject(page);
+  await page.getByText("Freiform").click();
+  const corner = page.getByRole("button", { name: /^Ecke 2,/ });
+  await corner.focus();
+  await corner.press("Shift+ArrowRight");
+  await expect(page.getByRole("definition").filter({ hasText: /^21 m²$/ })).toBeVisible();
+  await page.getByRole("button", { name: "Wand 1 teilen" }).press("Enter");
+  await expect(page.getByRole("button", { name: /^Ecke 5,/ })).toBeVisible();
+
+  await step(page, "Dateien");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  const input = page.getByLabel("Grundriss: Dateien wählen");
+  await input.setInputFiles({ name: "böse.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg/>") });
+  await expect(page.getByText("Nur Bilder")).toBeVisible();
+  await input.setInputFiles({ name: "plan.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByText("plan.png", { exact: true })).toBeVisible();
+  await page.reload();
+  await step(page, "Dateien");
+  await expect(page.getByText("plan.png", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "plan.png löschen" }).click();
+  await page.getByRole("button", { name: "Löschen", exact: true }).click();
+  await expect(page.getByText("plan.png", { exact: true })).toBeHidden();
+});
+
+test("Admin pflegt Katalog", async ({ page }) => {
+  await signIn(page, await createPerson("admin"));
+  await page.goto("/admin/katalog");
+  const label = `Testleuchte ${crypto.randomUUID().slice(0, 6)}`;
+  const light = page.locator("section", { has: page.getByRole("heading", { name: "Licht", exact: true }) });
+  await light.getByRole("button", { name: "Eintrag hinzufügen" }).click();
+  const form = page.getByRole("form", { name: "neuer Eintrag" });
+  await form.getByLabel("Bezeichnung").fill(label);
+  await form.getByLabel("Ansatz CHF").fill("123.45");
+  await form.getByRole("button", { name: "neuer Eintrag speichern" }).click();
+  const row = page.getByRole("form", { name: label });
+  await expect(row).toBeVisible();
+  await row.getByLabel("Aktiv").uncheck();
+  await row.getByRole("button", { name: `${label} speichern` }).click();
+  await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
+  await page.goto("/projekte");
+  await newProject(page);
+  await step(page, "Licht");
+  await expect(page.getByLabel("Einbauspot DALI", { exact: true })).toBeVisible();
+  await expect(page.getByLabel(label, { exact: true })).toBeHidden();
+});
+
+test("Smartphone ohne waagrechtes Scrollen", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await page.goto("/");
+  expect(await wide()).toBeLessThanOrEqual(0);
+  await signIn(page, await createPerson());
+  await newProject(page);
+  for (const name of ["Raum", "Decke", "Licht", "Extras", "Standort", "Dateien", "Kontakt"]) {
+    await step(page, name);
+    expect(await wide(), name).toBeLessThanOrEqual(0);
+  }
+  await expect(page.getByTestId("total")).toBeInViewport();
+});

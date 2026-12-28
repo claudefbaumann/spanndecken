@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f5f3ee;
+  --color-surface: #ffffff;
+  --color-ink: #1b2423;
+  --color-muted: #586462;
+  --color-line: #dcd8ce;
+  --color-control: #858d89;
+  --color-brand: #123c3a;
+  --color-brand-hover: #1d5552;
+  --color-brand-soft: #e3ece9;
+  --color-glow: #f2b84b;
+  --color-notice: #fcf1d8;
+  --color-notice-ink: #644306;
+  --color-danger: #a8321f;
+  --color-danger-soft: #fbeae6;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html { color-scheme: light; scroll-padding-top: 5rem; }
+  body { background: var(--color-paper); color: var(--color-ink); }
+  h1, h2, h3 { text-wrap: balance; }
+  button:not(:disabled), [role="button"], summary, label:has(input) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  dialog::backdrop { background: rgb(18 30 29 / 0.55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  @page { size: A4; margin: 16mm; }
+  body { background: white; }
+}

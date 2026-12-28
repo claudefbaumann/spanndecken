@@ -1,0 +1,100 @@
+import "server-only";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import {
+  catalogItemSchema, priceBasisSchema, projectConfigSchema, projectStatuses, settingsSchema, type PriceBasis,
+} from "@/lib/domain/types";
+
+export const fileKinds = ["grundriss", "bestand", "einbauten", "druckmotiv"] as const;
+export type FileKind = (typeof fileKinds)[number];
+
+export const requireUser = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) redirect("/anmelden");
+  const { data: profile, error } = await supabase
+    .from("profiles").select("id, email, full_name, role").eq("id", data.claims.sub).maybeSingle();
+  if (error) throw new Error("Profil konnte nicht geladen werden", { cause: error });
+  if (!profile) redirect("/anmelden");
+  return {
+    supabase,
+    user: {
+      id: profile.id as string,
+      email: profile.email as string,
+      name: profile.full_name as string,
+      isAdmin: profile.role === "admin",
+    },
+  };
+});
+
+/** Für Benutzer ohne Rolle sieht die Verwaltung aus, als gäbe es sie nicht. */
+export async function requireAdmin() {
+  const session = await requireUser();
+  if (!session.user.isAdmin) notFound();
+  return session;
+}
+
+export const getPriceBasis = cache(async (): Promise<PriceBasis> => {
+  const { supabase } = await requireUser();
+  const [catalog, settings] = await Promise.all([
+    supabase.from("catalog_items").select("*").order("group").order("sort_order"),
+    supabase.from("settings").select("*").single(),
+  ]);
+  if (catalog.error || settings.error) {
+    throw new Error("Katalog konnte nicht geladen werden", { cause: catalog.error ?? settings.error });
+  }
+  return { catalog: z.array(catalogItemSchema).parse(catalog.data), settings: settingsSchema.parse(settings.data) };
+});
+
+const projectSchema = z.object({
+  id: z.string(),
+  owner_id: z.string(),
+  title: z.string(),
+  status: z.enum(projectStatuses),
+  config: projectConfigSchema,
+  price_snapshot: priceBasisSchema.nullable(),
+  version: z.number(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+
+export type ProjectFile = { id: string; kind: FileKind; name: string; mime_type: string; url: string | null };
+
+export async function getProject(id: string) {
+  const { supabase, user } = await requireUser();
+  if (!z.uuid().safeParse(id).success) notFound();
+  const { data, error } = await supabase.from("projects").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error("Projekt konnte nicht geladen werden", { cause: error });
+  if (!data) notFound();
+  const project = projectSchema.parse(data);
+  const basis = project.price_snapshot ?? (await getPriceBasis());
+  return { project, basis, user };
+}
+
+export async function getProjectFiles(projectId: string): Promise<ProjectFile[]> {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase
+    .from("project_files").select("id, kind, name, mime_type, path").eq("project_id", projectId).order("created_at");
+  if (error) throw new Error("Dateien konnten nicht geladen werden", { cause: error });
+  if (data.length === 0) return [];
+  const { data: signed } = await supabase.storage.from("projektdateien").createSignedUrls(data.map((f) => f.path), 3600);
+  const urls = new Map(signed?.map((s) => [s.path, s.signedUrl]));
+  return data.map(({ path, ...file }) => ({ ...file, url: urls.get(path) ?? null }));
+}
+
+export async function listProjects(scope: "own" | "all") {
+  const { supabase, user } = scope === "all" ? await requireAdmin() : await requireUser();
+  let query = supabase
+    .from("projects")
+    .select("id, title, status, updated_at, config, price_snapshot, owner:profiles(email, full_name)")
+    .order("updated_at", { ascending: false })
+    .limit(500);
+  if (scope === "own") query = query.eq("owner_id", user.id);
+  const { data, error } = await query;
+  if (error) throw new Error("Projekte konnten nicht geladen werden", { cause: error });
+  const row = projectSchema.pick({ id: true, title: true, status: true, updated_at: true, config: true, price_snapshot: true })
+    .extend({ owner: z.object({ email: z.string(), full_name: z.string() }).nullable() });
+  return z.array(row).parse(data);
+}

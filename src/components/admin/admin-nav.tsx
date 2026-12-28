@@ -1,0 +1,20 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const links = [["/admin", "Projekte"], ["/admin/katalog", "Katalog und Preise"], ["/admin/einstellungen", "Einstellungen"], ["/admin/benutzer", "Benutzer"]] as const;
+
+export function AdminNav() {
+  const path = usePathname();
+  return (
+    <nav aria-label="Verwaltung" className="mb-8 mt-4 flex gap-1 overflow-x-auto border-b border-line">
+      {links.map(([href, label]) => (
+        <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
+          className="flex min-h-11 shrink-0 items-center border-b-2 border-transparent px-3 text-[0.95rem] font-medium text-muted -outline-offset-2 hover:text-ink aria-[current]:border-brand aria-[current]:text-ink">
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

@@ -1,0 +1,15 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// Braucht die lokale Supabase-Umgebung (npm run db:start) und einen fertigen Build.
+export default defineConfig({
+  testDir: "e2e",
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  retries: process.env.CI ? 1 : 0,
+  workers: 2,
+  fullyParallel: true,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: { baseURL: "http://localhost:3000", locale: "de-CH", trace: process.env.CI ? "on-first-retry" : "off" },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
+  webServer: { command: "npm run start", url: "http://localhost:3000/anmelden", reuseExistingServer: !process.env.CI },
+});

@@ -1,0 +1,87 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireAdmin } from "@/lib/data";
+import { catalogGroups, finishes, priceUnits, symbols } from "@/lib/domain/types";
+import type { Result } from "./projects";
+
+const failed = { ok: false, error: "Das hat nicht geklappt. Bitte versuche es nochmals." } as const;
+const firstMessage = (error: z.ZodError) => error.issues[0]?.message ?? failed.error;
+
+const itemInput = z.strictObject({
+  label: z.string().trim().min(1, "Bezeichnung angeben").max(120),
+  unit: z.enum(priceUnits),
+  price: z.number("Gültigen Ansatz angeben").min(0, "Der Ansatz darf nicht negativ sein").max(1_000_000),
+  placeholder: z.boolean(),
+  active: z.boolean(),
+  sort_order: z.number().int().min(0).max(100_000),
+  meta: z.strictObject({
+    hex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    mm: z.number().min(0).max(3000).optional(),
+    finish: z.enum(finishes).optional(),
+    symbol: z.enum(symbols).optional(),
+  }),
+});
+export type CatalogInput = z.infer<typeof itemInput>;
+
+function refresh() {
+  revalidatePath("/admin", "layout");
+  revalidatePath("/projekte", "layout");
+}
+
+export async function updateCatalogItem(id: string, input: CatalogInput): Promise<Result> {
+  const parsed = itemInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstMessage(parsed.error) };
+  if (!z.uuid().safeParse(id).success) return failed;
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.from("catalog_items").update(parsed.data).eq("id", id).select("id").maybeSingle();
+  if (error || !data) return failed;
+  refresh();
+  return { ok: true };
+}
+
+export async function addCatalogItem(group: string, input: CatalogInput): Promise<Result> {
+  const parsedGroup = z.enum(catalogGroups).exclude(["base", "site", "finish"]).safeParse(group);
+  const parsed = itemInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstMessage(parsed.error) };
+  if (!parsedGroup.success) return failed;
+  const { supabase } = await requireAdmin();
+  const code = `${parsedGroup.data}-${crypto.randomUUID().slice(0, 13)}`;
+  const { error } = await supabase.from("catalog_items").insert({ ...parsed.data, code, group: parsedGroup.data });
+  if (error) return failed;
+  refresh();
+  return { ok: true };
+}
+
+const settingsInput = z.strictObject({
+  company_name: z.string().trim().max(120),
+  company_address: z.string().trim().max(300),
+  company_email: z.union([z.literal(""), z.email("Gültige E-Mail-Adresse angeben").max(200)]),
+  company_phone: z.string().trim().max(40),
+  vat_rate: z.number().min(0).max(30, "MWST-Satz zwischen 0 und 30 % angeben"),
+  minimum_amount: z.number().min(0).max(1_000_000),
+  room_height_limit_cm: z.number().int().min(200, "Grenzwert zwischen 200 und 1000 cm angeben").max(1000, "Grenzwert zwischen 200 und 1000 cm angeben"),
+});
+
+export async function updateSettings(input: z.input<typeof settingsInput>): Promise<Result> {
+  const parsed = settingsInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstMessage(parsed.error) };
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase
+    .from("settings").update({ ...parsed.data, updated_at: new Date().toISOString() }).eq("id", true).select("id").maybeSingle();
+  if (error || !data) return failed;
+  refresh();
+  return { ok: true };
+}
+
+export async function setRole(userId: string, role: "user" | "admin"): Promise<Result> {
+  const parsed = z.object({ userId: z.uuid(), role: z.enum(["user", "admin"]) }).safeParse({ userId, role });
+  if (!parsed.success) return failed;
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.from("profiles").update({ role: parsed.data.role }).eq("id", parsed.data.userId).select("id").maybeSingle();
+  if (error?.code === "23514") return { ok: false, error: "Mindestens ein Admin muss bestehen bleiben." };
+  if (error || !data) return failed;
+  refresh();
+  return { ok: true };
+}
