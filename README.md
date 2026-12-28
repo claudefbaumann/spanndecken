@@ -39,7 +39,7 @@ Die Tests der Zugriffsregeln in `tests/rls.test.ts` laufen nur mit gesetzten `SU
 ## Betrieb
 
 1. Migration anwenden: `npx supabase link`, dann `npx supabase db push`.
-2. In Supabase unter Authentication: Site URL auf die Adresse der App setzen, `https://<adresse>/auth/callback` als Redirect URL
+2. In Supabase unter Authentication: Site URL auf die Adresse der App setzen, `https://<adresse>/**` als Redirect URL
    erlauben, E-Mail-Bestätigung einschalten, Passwortlänge mindestens 10 und einen eigenen SMTP-Dienst hinterlegen.
 3. Auf Vercel `SUPABASE_URL` und `SUPABASE_PUBLISHABLE_KEY` setzen, bei eigener Domain auch `SITE_URL`.
    `CRON_SECRET` ist ein zufälliger Wert ab 16 Zeichen: Damit hält der Zeitplan in `vercel.json` die Datenbank wach.
