@@ -19,6 +19,29 @@ test("Registrierung mit Bestätigung per E-Mail", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Deine erste Spanndecke" })).toBeVisible();
 });
 
+test("Verbrauchter Bestätigungslink führt weiter", async ({ page, browser }) => {
+  const email = `neu-${crypto.randomUUID()}@example.test`;
+  await page.goto("/registrieren");
+  await page.getByLabel("Vor- und Nachname").fill("Nora Neu");
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByLabel("Passwort").fill(password);
+  await page.getByRole("button", { name: "Konto erstellen" }).click();
+  const link = await mailLink(email);
+
+  // Ein Mailprogramm ruft den Link vorab auf, danach klickt die Person.
+  await fetch(link, { redirect: "manual" });
+  const context = await browser.newContext();
+  const second = await context.newPage();
+  await second.goto(link);
+  await expect(second.getByText("Oft ist deine Adresse bereits bestätigt")).toBeVisible();
+  await second.getByRole("link", { name: "fordere einen neuen Link an" }).click();
+  await second.getByLabel("E-Mail").fill(email);
+  await second.getByRole("button", { name: "Link anfordern" }).click();
+  await expect(second.getByText("ist ein neuer Link unterwegs")).toBeVisible();
+  await signIn(second, email);
+  await context.close();
+});
+
 test("Passwort zurücksetzen", async ({ page }) => {
   const email = await createPerson();
   await page.goto("/passwort-vergessen");

@@ -69,6 +69,19 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   return { status: "success", message: `Wir haben dir eine E-Mail an ${parsed.data.email} geschickt. Bestätige deine Adresse über den Link darin.` };
 }
 
+export async function resendConfirmation(_: FormState, form: FormData): Promise<FormState> {
+  const values = { email: text(form, "email") };
+  const parsed = z.object({ email }).safeParse(values);
+  if (!parsed.success) return invalid(parsed.error, values);
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup", email: parsed.data.email, options: { emailRedirectTo: callback("/projekte") },
+  });
+  // Eine zu rasche Wiederholung meldet Supabase nur bei offenen Konten; die Antwort bleibt darum immer gleich.
+  if (error && error.status !== 429) console.error("Bestätigungslink nicht gesendet:", error.code);
+  return { status: "success", message: "Falls für diese Adresse eine Bestätigung offen ist, ist ein neuer Link unterwegs. Er gilt nur einmal. Kommt nichts an, warte eine Minute und versuche es nochmals." };
+}
+
 export async function requestPasswordReset(_: FormState, form: FormData): Promise<FormState> {
   const values = { email: text(form, "email") };
   const parsed = z.object({ email }).safeParse(values);

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { signIn } from "@/actions/auth";
@@ -8,9 +9,21 @@ import { safePath } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Anmelden" };
 
-const notices: Record<string, string> = {
+const link = "font-medium underline underline-offset-4";
+
+const notices: Record<string, ReactNode> = {
   bestaetigt: "Falls der Link gültig war, ist deine E-Mail-Adresse jetzt bestätigt. Melde dich an.",
-  "link-ungueltig": "Dieser Link ist ungültig oder abgelaufen.",
+  "link-ungueltig": (
+    <>
+      Dieser Link wurde schon verwendet oder ist abgelaufen. Oft ist deine Adresse bereits bestätigt: Versuche zuerst, dich anzumelden.
+      Klappt das nicht, <Link className={link} href="/bestaetigung">fordere einen neuen Link an</Link>.
+    </>
+  ),
+  "passwortlink-ungueltig": (
+    <>
+      Dieser Link wurde schon verwendet oder ist abgelaufen. <Link className={link} href="/passwort-vergessen">Fordere einen neuen Link an</Link>.
+    </>
+  ),
 };
 
 export default async function Page({ searchParams }: PageProps<"/anmelden">) {

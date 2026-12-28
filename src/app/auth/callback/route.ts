@@ -15,5 +15,6 @@ export async function GET(request: NextRequest) {
     // Der Link wurde in einem anderen Browser geöffnet: Die Adresse ist bestätigt, die Sitzung fehlt.
     if (next !== "/passwort-neu") return NextResponse.redirect(`${siteUrl()}/anmelden?hinweis=bestaetigt`);
   }
-  return NextResponse.redirect(`${siteUrl()}/anmelden?hinweis=link-ungueltig`);
+  const notice = next === "/passwort-neu" ? "passwortlink-ungueltig" : "link-ungueltig";
+  return NextResponse.redirect(`${siteUrl()}/anmelden?hinweis=${notice}`);
 }
