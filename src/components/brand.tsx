@@ -1,14 +1,15 @@
+import Image from "next/image";
 import Link from "next/link";
+import logo from "@/assets/logo.png";
+import mark from "@/assets/zeichen.png";
 
-export function Brand({ href = "/" }: { href?: string }) {
+/** Logo der Firma. Auf schmalen Bildschirmen steht in der Kopfzeile nur das «S» daraus. */
+export function Brand({ href = "/", compact }: { href?: string; compact?: boolean }) {
   return (
-    <Link href={href} className="flex min-h-11 items-center gap-2.5 font-semibold tracking-tight">
-      <svg viewBox="0 0 32 32" className="size-8" aria-hidden="true">
-        <rect width="32" height="32" rx="7" fill="var(--color-brand)" />
-        <path d="M5 9h22l-5 8H10z" fill="var(--color-paper)" />
-        <path d="M10 20h12" stroke="var(--color-glow)" strokeWidth="2.5" strokeLinecap="round" />
-      </svg>
-      <span className="hidden sm:inline">Spanndecken-Konfigurator</span>
+    <Link href={href} aria-label="Spanndecke Schweiz GmbH, Konfigurator" className="flex min-h-11 shrink-0 items-center gap-3">
+      {compact && <Image src={mark} alt="" loading="eager" className="h-8 w-auto sm:hidden" />}
+      <Image src={logo} alt="" loading="eager" className={`h-11 w-auto ${compact ? "max-sm:hidden" : ""}`} />
+      <span className="hidden border-l border-ink/40 pl-3 font-semibold tracking-tight lg:inline">Konfigurator</span>
     </Link>
   );
 }

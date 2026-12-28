@@ -6,9 +6,11 @@ import { buttonClass } from "@/components/ui/controls-class";
 export default function Home() {
   return (
     <>
-      <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <Brand />
-        <Link href="/anmelden" className={buttonClass("ghost")}>Anmelden</Link>
+      <header className="bg-gold">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <Brand />
+          <Link href="/anmelden" className="flex min-h-11 items-center rounded-lg px-4 text-[0.95rem] font-medium hover:bg-gold-hover">Anmelden</Link>
+        </div>
       </header>
       <main id="inhalt" className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[5fr_7fr] lg:py-14">
         <div>

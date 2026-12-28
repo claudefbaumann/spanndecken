@@ -95,7 +95,7 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
   const fileProps = { projectId: project.id, files, onChange: setFiles, disabled: readOnly };
 
   return (
-    <main id="inhalt" className="lg:grid lg:h-[calc(100dvh-3.81rem)] lg:grid-cols-[minmax(0,1fr)_30rem]">
+    <main id="inhalt" className="lg:grid lg:h-[calc(100dvh-3.75rem)] lg:grid-cols-[minmax(0,1fr)_30rem]">
       <Viewer room={room} catalog={basis.catalog} motifUrl={motif} className="h-[42dvh] max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:max-h-96 lg:h-full" />
 
       <div className="flex min-h-0 flex-col border-line bg-paper lg:border-l">

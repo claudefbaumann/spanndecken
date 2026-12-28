@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import logo from "@/assets/logo.png";
 import { AppHeader } from "@/components/app-header";
 import { PriceTable } from "@/components/price-table";
 import { PrintButton } from "@/components/print-button";
@@ -29,6 +31,7 @@ export default async function Page({ params }: PageProps<"/projekte/[id]/offerte
           <PrintButton />
         </div>
         <article className="rounded-2xl bg-surface p-6 sm:p-10 print:rounded-none print:p-0">
+          <Image src={logo} alt="Spanndecke Schweiz GmbH" loading="eager" className="mb-8 h-14 w-auto" />
           <div className="flex flex-wrap justify-between gap-6 text-sm">
             <address className="not-italic leading-relaxed">{company.map((line) => <div key={line}>{line}</div>)}</address>
             <address className="not-italic leading-relaxed">

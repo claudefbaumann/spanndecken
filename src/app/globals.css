@@ -1,18 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f5f3ee;
+  /* Farben von spanndecke-schweiz.ch: Gold, Anthrazit und Creme. Auf Gold nur Anthrazit, Weiss ist zu kontrastarm. */
+  --color-gold: #b59626;
+  --color-gold-hover: #c3a433;
+  --color-paper: #f9f6ef;
   --color-surface: #ffffff;
-  --color-ink: #1b2423;
-  --color-muted: #586462;
-  --color-line: #dcd8ce;
-  --color-control: #858d89;
-  --color-brand: #123c3a;
-  --color-brand-hover: #1d5552;
-  --color-brand-soft: #e3ece9;
-  --color-glow: #f2b84b;
-  --color-notice: #fcf1d8;
-  --color-notice-ink: #644306;
+  --color-ink: #303030;
+  --color-muted: #5f5b52;
+  --color-line: #e2dccd;
+  --color-control: #8a8577;
+  --color-brand: #303030;
+  --color-brand-hover: #4a4844;
+  --color-brand-soft: #f1ebda;
+  --color-glow: #b59626;
+  --color-notice: #fde9cf;
+  --color-notice-ink: #6b3a06;
   --color-danger: #a8321f;
   --color-danger-soft: #fbeae6;
   --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
@@ -24,7 +27,7 @@
   h1, h2, h3 { text-wrap: balance; }
   button:not(:disabled), [role="button"], summary, label:has(input) { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
-  dialog::backdrop { background: rgb(18 30 29 / 0.55); }
+  dialog::backdrop { background: rgb(30 30 30 / 0.55); }
 }
 
 @media (prefers-reduced-motion: reduce) {

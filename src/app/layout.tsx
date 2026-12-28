@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: { default: "Spanndecken-Konfigurator", template: "%s · Spanndecken-Konfigurator" },
   description: "Spanndecken online konfigurieren, kalkulieren und in 3D ansehen.",
 };
-export const viewport: Viewport = { themeColor: "#123c3a" };
+export const viewport: Viewport = { themeColor: "#b59626" };
 
 // Jede Antwort trägt eine eigene CSP-Nonce und muss darum pro Aufruf entstehen.
 export const dynamic = "force-dynamic";

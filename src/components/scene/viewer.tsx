@@ -73,7 +73,7 @@ export function Viewer({ room, catalog, motifUrl = null, initialSpin = false, cl
 
   const pill = "flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-medium hover:bg-brand-soft aria-pressed:bg-brand aria-pressed:text-white";
   return (
-    <section aria-label="3D-Modell" className={`relative overflow-hidden bg-[#ced3cd] ${className}`}>
+    <section aria-label="3D-Modell" className={`relative overflow-hidden bg-[#d9d5ca] ${className}`}>
       {!supported ? <NoWebGl /> : !model ? <Message>Die Raumform ist noch nicht gültig. Prüfe die Masse oder die Eckpunkte.</Message> : (
         <>
           <div tabIndex={0} role="application" onKeyDown={onKeyDown} className="size-full -outline-offset-4"

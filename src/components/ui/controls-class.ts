@@ -1,5 +1,5 @@
 const buttonStyles = {
-  primary: "bg-brand text-white hover:bg-brand-hover",
+  primary: "bg-gold text-ink hover:bg-gold-hover",
   secondary: "border border-control bg-surface text-ink hover:border-brand hover:bg-brand-soft",
   ghost: "text-ink hover:bg-brand-soft",
   danger: "bg-danger text-white hover:brightness-90",

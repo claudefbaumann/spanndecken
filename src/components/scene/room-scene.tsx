@@ -324,7 +324,7 @@ export default function RoomScene({ model, evening, spinning, motifUrl, calm, ha
   return (
     <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: 45, near: 0.02, far: 600 }} gl={{ antialias: true, preserveDrawingBuffer: false }}
       aria-hidden="true" style={{ touchAction: "none" }}>
-      <color attach="background" args={[evening ? "#1a2322" : "#ced3cd"]} />
+      <color attach="background" args={[evening ? "#232220" : "#d9d5ca"]} />
       <hemisphereLight args={["#ffffff", "#fffaf0", evening ? 0.16 : 1.7]} />
       <directionalLight position={[4, 6, 5]} intensity={evening ? 0.05 : 0.9} />
       <directionalLight position={[-1, -6, 2]} intensity={evening ? 0.04 : 1.3} />
