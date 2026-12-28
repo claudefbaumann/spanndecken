@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/projekte/[id]/off
 
 export default async function Page({ params }: PageProps<"/projekte/[id]/offerte">) {
   const { id } = await params;
-  const [{ project, basis, user }, logo] = await Promise.all([getProject(id), getBranding()]);
+  const [{ project, basis, terms, user }, logo] = await Promise.all([getProject(id), getBranding()]);
   return (
     <>
       <AppHeader isAdmin={user.isAdmin} />
@@ -23,7 +23,7 @@ export default async function Page({ params }: PageProps<"/projekte/[id]/offerte
           <Link href={`/projekte/${project.id}`} className={buttonClass("secondary")}>Zurück zum Projekt</Link>
           <PrintButton />
         </div>
-        <OfferDocument project={project} basis={basis} logo={logo} />
+        <OfferDocument project={project} basis={basis} terms={terms} logo={logo} />
       </main>
     </>
   );

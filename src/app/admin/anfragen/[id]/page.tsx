@@ -20,7 +20,7 @@ const channelLabels = { mail: "E-Mail", telefon: "Telefon", termin: "Termin vor 
 export default async function Page({ params }: PageProps<"/admin/anfragen/[id]">) {
   await requireAdmin();
   const { id } = await params;
-  const { project, basis } = await getProject(id);
+  const { project, basis, terms } = await getProject(id);
   if (project.status === "entwurf") notFound();
   const files = await getProjectFiles(project.id);
   const { contact, site, rooms } = project.config;
@@ -68,7 +68,7 @@ export default async function Page({ params }: PageProps<"/admin/anfragen/[id]">
             )}
           </section>
         </div>
-        <OfferReview key={project.version} project={{ id: project.id, version: project.version, status: project.status, config: project.config, overrides: project.price_overrides }}
+        <OfferReview key={project.version} project={{ id: project.id, version: project.version, status: project.status, config: project.config, overrides: project.price_overrides, terms }}
           mail={{ enabled: mailConfig() !== null, sentOn: mailedAt ? formatDate(mailedAt) : null }}
           basis={reviewing ? await getPriceBasis() : basis} seenTotal={reviewing && project.price_snapshot ? calculate(project.config, project.price_snapshot).total : null} />
       </div>

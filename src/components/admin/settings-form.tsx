@@ -21,9 +21,11 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     }}>
       <section className="space-y-4">
         <h2 className="text-xl font-semibold tracking-tight">Firma</h2>
-        <p className="text-sm text-muted">Diese Angaben erscheinen im Kopf jeder Offerte.</p>
+        <p className="text-sm text-muted">Diese Angaben erscheinen auf jeder Offerte.</p>
         <TextField label="Name" maxLength={120} value={values.company_name} onChange={(e) => set({ company_name: e.target.value })} />
         <Field label="Adresse">{(field) => <textarea {...field} rows={3} maxLength={300} className={`${inputClass} py-2`} value={values.company_address} onChange={(e) => set({ company_address: e.target.value })} />}</Field>
+        <TextField label="Zusatz" hint="Steht unter dem Firmennamen, zum Beispiel das Fachgebiet" optional maxLength={120} value={values.company_tagline} onChange={(e) => set({ company_tagline: e.target.value })} />
+        <TextField label="MWST-Nummer" optional maxLength={40} value={values.vat_number} onChange={(e) => set({ vat_number: e.target.value })} />
         <TextField label="Telefon" type="tel" maxLength={40} value={values.company_phone} onChange={(e) => set({ company_phone: e.target.value })} />
         <TextField label="E-Mail" type="email" maxLength={200} value={values.company_email} onChange={(e) => set({ company_email: e.target.value })} />
       </section>
@@ -38,7 +40,9 @@ export function SettingsForm({ settings }: { settings: Settings }) {
         <p className="text-sm text-muted">Freigegebene Offerten behalten ihre Texte.</p>
         <Field label="Einleitung">{(field) => <textarea {...field} rows={3} maxLength={1000} className={`${inputClass} py-2`} value={values.offer_intro} onChange={(e) => set({ offer_intro: e.target.value })} />}</Field>
         <Field label="Schlusstext">{(field) => <textarea {...field} rows={3} maxLength={1000} className={`${inputClass} py-2`} value={values.offer_closing} onChange={(e) => set({ offer_closing: e.target.value })} />}</Field>
-        <TextField label="Unterschrift" hint="Name der Person, die unterschreibt" maxLength={120} value={values.offer_signatory} onChange={(e) => set({ offer_signatory: e.target.value })} />
+        <Field label="Unterschrift" hint="Erste Zeile Name, zweite Zeile Funktion. Der Name erscheint auch als Ansprechpartner.">{(field) => <textarea {...field} rows={2} maxLength={120} className={`${inputClass} py-2`} value={values.offer_signatory} onChange={(e) => set({ offer_signatory: e.target.value })} />}</Field>
+        <NumberField label="Gültigkeit" suffix="Tage" min={0} max={730} value={values.offer_valid_days} hint="Ab der Freigabe. 0 blendet das Datum aus." onChange={(v) => v !== null && set({ offer_valid_days: v })} />
+        <Field label="Fusszeile" hint="Steht unten auf jeder Seite, zum Beispiel Bank und Website">{(field) => <textarea {...field} rows={4} maxLength={800} className={`${inputClass} py-2`} value={values.offer_footer} onChange={(e) => set({ offer_footer: e.target.value })} />}</Field>
       </section>
       {message && <Notice tone={message.ok ? "success" : "danger"}>{message.text}</Notice>}
       <Button type="submit" disabled={pending}>Einstellungen speichern</Button>

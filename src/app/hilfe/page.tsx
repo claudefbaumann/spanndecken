@@ -64,7 +64,7 @@ function userTopics(measurement: boolean, mail: boolean): Topic[] {
       <ol>
         <li>Wähle unter <Link href="/projekte">Meine Projekte</Link> «Neues Projekt» und gib ihm einen Namen.</li>
         <li>Erfasse Form und Masse des Raums.</li>
-        <li>Wähle Oberfläche, Farbe, Licht und Extras. Preis und 3D-Modell passen sich sofort an.</li>
+        <li>Wähle Oberfläche, Farbe, Licht und Extras. Preis und 3D-Modell passen sich sofort an. Wo es passt, übernimmst du Fläche, Umfang oder Anzahl Einbauspots mit einem Klick als Menge.</li>
         <li>Ergänze Standort, Dateien und Kontakt. Strasse und Ort erscheinen als Adresse auf der Offerte.</li>
         <li>Klicke auf «Offerte anfragen». Fehlt noch etwas, zeigt dir die App, was.</li>
       </ol>
@@ -111,8 +111,9 @@ function adminTopics(mail: boolean): Topic[] {
         <p>Unter <Link href="/admin/anfragen">Offertanfragen</Link> stehen alle offenen Anfragen, die älteste zuerst.{mail && " Bei jeder neuen Anfrage erhalten alle Admins eine E-Mail."}</p>
         <ol>
           <li>Öffne die Anfrage und kontrolliere Kontakt, Räume, Dateien und Positionen.</li>
-          <li>Über «Konfiguration anpassen» änderst du Räume, Mengen oder Ausführung.</li>
+          <li>Über «Konfiguration anpassen» änderst du Räume, Mengen oder Ausführung. Im Schritt «Standort» legst du die Anzahl Anfahrten fest.</li>
           <li>In der Tabelle passt du einzelne Ansätze an. Sie gelten in allen Räumen, aber nur für diese Offerte.</li>
+          <li>Unter «Rabatt und Skonto» gewährst du Rabatt auf einzelne Positionen oder Skonto auf alles. Mit 100 % ist eine Position geschenkt und bleibt auf der Offerte sichtbar.</li>
           <li>Mit «Offerte freigeben» werden alle heutigen Preise und Texte mit der Offerte abgelegt, und sie erhält ihre Nummer.{mail && " Der Kunde erhält eine E-Mail."}</li>
         </ol>
         <p>Statt freizugeben, kannst du die Anfrage dem Kunden zur Bearbeitung zurückgeben oder ablehnen.</p>
@@ -130,8 +131,9 @@ function adminTopics(mail: boolean): Topic[] {
         <ul>
           <li><strong>pro:</strong> Die Einheit bestimmt die Menge, zum Beispiel m² nach Fläche und m nach Umfang.</li>
           <li><strong>Reihenfolge:</strong> Ziehe einen Eintrag am Griff links an die gewünschte Stelle oder schiebe ihn mit den Pfeilen darüber und darunter. Das wird sofort gespeichert. Bei Oberflächen, Farben und Abhängehöhen ist der oberste aktive Eintrag bei neuen Räumen vorausgewählt.</li>
+          <li><strong>Menge vorschlagen:</strong> Bei Licht und Extras bietet der Konfigurator Fläche, Umfang oder Anzahl Einbauspots als Menge an.</li>
+          <li><strong>Text auf der Offerte:</strong> Hier hinterlegst du die ausführliche Bezeichnung, den Produktcode und eine Beschreibung.</li>
           <li><strong>Aktiv:</strong> Ohne Häkchen ist der Eintrag nicht mehr wählbar. Bestehende Projekte behalten ihn.</li>
-          <li><strong>Beispielpreise:</strong> Die mitgelieferten Preise sind erfunden. Offerten damit erscheinen als Beispielrechnung. Sobald du einen Ansatz änderst und speicherst, gilt er als echter Preis.</li>
         </ul>
       </>
     ) },
@@ -141,9 +143,9 @@ function adminTopics(mail: boolean): Topic[] {
         <p>Unter <Link href="/admin/einstellungen">Einstellungen</Link> pflegst du:</p>
         <ul>
           <li><strong>Logo:</strong> Lade ein Bild hoch, ziehe es hinein oder kopiere es und drücke Ctrl+V oder Cmd+V. Ein weisser Hintergrund wird entfernt. Das neue Logo gilt sofort überall, auch auf früheren Offerten.</li>
-          <li><strong>Firma:</strong> Name, Adresse, Telefon und E-Mail im Briefkopf der Offerte. Der Ort beim Datum stammt aus der letzten Zeile der Adresse.</li>
+          <li><strong>Firma:</strong> Name, Zusatz, Adresse, MWST-Nummer, Telefon und E-Mail für die Offerte.</li>
           <li><strong>Kalkulation:</strong> Mehrwertsteuersatz, Mindestbetrag und die Raumhöhe, ab der ein Zuschlag gilt.</li>
-          <li><strong>Texte der Offerte:</strong> Einleitung, Schlusstext und Unterschrift. Freigegebene Offerten behalten ihre Texte.</li>
+          <li><strong>Texte der Offerte:</strong> Einleitung, Schlusstext, Unterschrift, Gültigkeit in Tagen und Fusszeile. Freigegebene Offerten behalten ihre Texte.</li>
         </ul>
       </>
     ) },

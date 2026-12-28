@@ -7,4 +7,4 @@
 - **Korrektur nach der Freigabe**: Die Freigabe wird zurückgenommen, danach gelten wieder aktuelle Preise.
 
 ## Risks / Trade-offs
-- Eine Offerte mit Platzhalterpreisen kann freigegeben werden → deutlicher Hinweis vor der Freigabe, die Offerte bleibt als Beispielrechnung gekennzeichnet.
+- Eine Offerte mit Platzhalterpreisen kann freigegeben werden → Auf Wunsch des Auftraggebers ohne Hinweis. Die Datenbank kennzeichnet solche Ansätze weiterhin.

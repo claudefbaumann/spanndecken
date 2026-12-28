@@ -5,7 +5,7 @@ import { z } from "zod";
 import { withOverrides } from "@/lib/domain/pricing";
 import { createClient } from "@/lib/supabase/server";
 import {
-  catalogItemSchema, priceBasisSchema, priceOverridesSchema, projectConfigSchema, projectStatuses, settingsSchema, type PriceBasis, type ProjectStatus,
+  catalogItemSchema, discountsSchema, noTerms, priceBasisSchema, priceOverridesSchema, projectConfigSchema, projectStatuses, settingsSchema, type OfferTerms, type PriceBasis, type ProjectStatus,
 } from "@/lib/domain/types";
 
 export const fileKinds = ["grundriss", "bestand", "einbauten", "druckmotiv", "vermessung"] as const;
@@ -57,6 +57,8 @@ const projectSchema = z.object({
   config: projectConfigSchema,
   price_snapshot: priceBasisSchema.nullable(),
   price_overrides: priceOverridesSchema,
+  discounts: discountsSchema,
+  cash_discount: z.coerce.number(),
   requested_at: z.string().nullable(),
   released_at: z.string().nullable(),
   offer_number: z.string().nullable(),
@@ -74,6 +76,12 @@ export function basisFor(project: Pick<z.infer<typeof projectSchema>, "status" |
   return project.price_snapshot ?? current;
 }
 
+/** Rabatt und Skonto sieht der Benutzer erst mit der Freigabe. */
+export function termsFor(project: Pick<z.infer<typeof projectSchema>, "status" | "discounts" | "cash_discount">, isAdmin: boolean): OfferTerms {
+  if (project.status === "angefragt" && !isAdmin) return noTerms;
+  return { discounts: project.discounts, cashDiscount: project.cash_discount };
+}
+
 export type ProjectFile = { id: string; kind: FileKind; name: string; mime_type: string; room_id: string | null; url: string | null };
 
 export async function getProject(id: string) {
@@ -84,7 +92,7 @@ export async function getProject(id: string) {
   if (!data) notFound();
   const project = projectSchema.parse(data);
   const basis = basisFor(project, await getPriceBasis(), user.isAdmin);
-  return { project, basis, user };
+  return { project, basis, terms: termsFor(project, user.isAdmin), user };
 }
 
 export async function getProjectFiles(projectId: string): Promise<ProjectFile[]> {
@@ -102,7 +110,7 @@ export async function listProjects(scope: "own" | "all", statuses?: ProjectStatu
   const { supabase, user } = scope === "all" ? await requireAdmin() : await requireUser();
   let query = supabase
     .from("projects")
-    .select("id, title, status, updated_at, config, price_snapshot, price_overrides, requested_at, released_at, offer_number, owner:profiles(email, full_name)")
+    .select("id, title, status, updated_at, config, price_snapshot, price_overrides, discounts, cash_discount, requested_at, released_at, offer_number, owner:profiles(email, full_name)")
     .order("updated_at", { ascending: false })
     .limit(500);
   if (scope === "own") query = query.eq("owner_id", user.id);

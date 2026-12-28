@@ -38,7 +38,7 @@ export function newRoom(catalog: CatalogItem[], name: string): Room {
 export function newConfig(catalog: CatalogItem[], email = ""): ProjectConfig {
   return {
     v: 1,
-    site: { street: "", zip: "", city: "", floor: 0, parking: null },
+    site: { street: "", zip: "", city: "", floor: 0, parking: null, trips: 1 },
     rooms: [newRoom(catalog, "Raum 1")],
     contact: { lastName: "", firstName: "", phone: "", email, note: "", via: null },
   };

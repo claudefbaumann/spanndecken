@@ -2,8 +2,8 @@
 
 import { ChoiceGroup, Notice, NumberField, QuantityField, Toggle, type Choice } from "@/components/ui/controls";
 import { isValidShape, roomMetrics, shapePoints } from "@/lib/domain/geometry";
-import { formatFrancs, formatNumber } from "@/lib/domain/pricing";
-import { unitLabels, type CatalogGroup, type CatalogItem, type Room, type Shape, type ShapeKind } from "@/lib/domain/types";
+import { formatFrancs, formatNumber, suggestedQuantity } from "@/lib/domain/pricing";
+import { unitLabels, type CatalogGroup, type CatalogItem, type QuantitySource, type Room, type Shape, type ShapeKind } from "@/lib/domain/types";
 import { ShapeEditor } from "./shape-editor";
 
 export type RoomStepProps = { room: Room; catalog: CatalogItem[]; disabled: boolean; onChange: (patch: Partial<Room>) => void };
@@ -131,6 +131,8 @@ export function CeilingStep({ room, catalog, disabled, onChange }: RoomStepProps
   );
 }
 
+const sourceLabels: Record<QuantitySource, string> = { area: "Fläche", perimeter: "Umfang", spots: "Anzahl Einbauspots" };
+
 export function QuantityStep({ room, catalog, disabled, onChange, group }: RoomStepProps & { group: "light" | "extra" }) {
   const items = selectable(catalog, group, (code) => Boolean(room.quantities[code]));
   const set = (code: string, value: number) => {
@@ -147,9 +149,17 @@ export function QuantityStep({ room, catalog, disabled, onChange, group }: RoomS
       <div className="mt-3 divide-y divide-line border-y border-line">
         {items.map((item) => {
           const measured = item.unit === "m" || item.unit === "m2";
+          const value = room.quantities[item.code] ?? 0;
+          const suggestion = item.meta.follows ? suggestedQuantity(item.meta.follows, room, catalog) : 0;
           return (
-            <QuantityField key={item.code} label={item.label} unit={item.unit === "pauschal" ? "×" : unitLabels[item.unit]} value={room.quantities[item.code] ?? 0}
-              step={1} decimals={measured ? 2 : 0} max={measured ? 10000 : 1000} disabled={disabled} onChange={(value) => set(item.code, value)} />
+            <div key={item.code}>
+              <QuantityField label={item.label} unit={item.unit === "pauschal" ? "×" : unitLabels[item.unit]} value={value}
+                step={1} decimals={measured ? 2 : 0} max={measured ? 10000 : 1000} disabled={disabled} onChange={(next) => set(item.code, next)} />
+              {!disabled && suggestion > 0 && suggestion !== value && (
+                <button type="button" className="-mt-2 mb-1 min-h-9 text-sm underline underline-offset-4" aria-label={`${item.label}: ${sourceLabels[item.meta.follows!]} übernehmen, ${formatNumber(suggestion)} ${unitLabels[item.unit]}`}
+                  onClick={() => set(item.code, suggestion)}>{sourceLabels[item.meta.follows!]} übernehmen: {formatNumber(suggestion)} {unitLabels[item.unit]}</button>
+              )}
+            </div>
           );
         })}
       </div>

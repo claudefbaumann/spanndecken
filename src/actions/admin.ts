@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getPriceBasis, getProject, requireAdmin } from "@/lib/data";
 import { calculate, withOverrides } from "@/lib/domain/pricing";
-import { catalogGroups, finishes, priceOverridesSchema, priceUnits, symbols } from "@/lib/domain/types";
+import { catalogGroups, discountsSchema, finishes, priceOverridesSchema, priceUnits, quantitySources, symbols } from "@/lib/domain/types";
 import { mailRelease } from "@/lib/mail";
 import type { Result } from "./projects";
 
@@ -21,6 +21,10 @@ const itemInput = z.strictObject({
     mm: z.number().min(0).max(3000).optional(),
     finish: z.enum(finishes).optional(),
     symbol: z.enum(symbols).optional(),
+    follows: z.enum(quantitySources).optional(),
+    title: z.string().trim().max(160).optional(),
+    article: z.string().trim().max(40).optional(),
+    description: z.string().trim().max(600).optional(),
   }),
 });
 export type CatalogInput = z.infer<typeof itemInput>;
@@ -85,6 +89,10 @@ const settingsInput = z.strictObject({
   offer_intro: z.string().trim().max(1000),
   offer_closing: z.string().trim().max(1000),
   offer_signatory: z.string().trim().max(120),
+  company_tagline: z.string().trim().max(120),
+  vat_number: z.string().trim().max(40),
+  offer_footer: z.string().trim().max(800),
+  offer_valid_days: z.number().int().min(0).max(730, "Gültigkeit zwischen 0 und 730 Tagen angeben"),
 });
 
 export async function updateSettings(input: z.input<typeof settingsInput>): Promise<Result> {
@@ -109,17 +117,20 @@ export async function setRole(userId: string, role: "user" | "admin"): Promise<R
   return { ok: true };
 }
 
-const offerInput = z.object({ id: z.uuid(), version: z.number().int(), overrides: priceOverridesSchema });
+const offerInput = z.object({
+  id: z.uuid(), version: z.number().int(), overrides: priceOverridesSchema, discounts: discountsSchema, cashDiscount: z.number().min(0).max(100),
+});
+const invalidOffer = { ok: false, error: "Mindestens ein Ansatz, Rabatt oder Skonto ist ungültig." } as const;
 const outdated = { ok: false, error: "Die Anfrage wurde inzwischen geändert. Lade die Seite neu und prüfe sie nochmals." } as const;
 
-/** Speichert Ansätze, die nur für diese Offerte gelten. */
+/** Speichert Ansätze, Rabatt und Skonto, die nur für diese Offerte gelten. */
 export async function saveOfferPrices(input: z.input<typeof offerInput>): Promise<Result> {
   const parsed = offerInput.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Mindestens ein Ansatz ist ungültig." };
+  if (!parsed.success) return invalidOffer;
   const { supabase } = await requireAdmin();
-  const { id, version, overrides } = parsed.data;
+  const { id, version, overrides, discounts, cashDiscount } = parsed.data;
   const { data, error } = await supabase
-    .from("projects").update({ price_overrides: overrides }).eq("id", id).eq("version", version).eq("status", "angefragt").select("id").maybeSingle();
+    .from("projects").update({ price_overrides: overrides, discounts, cash_discount: cashDiscount }).eq("id", id).eq("version", version).eq("status", "angefragt").select("id").maybeSingle();
   if (error) return failed;
   if (!data) return outdated;
   refresh();
@@ -129,16 +140,16 @@ export async function saveOfferPrices(input: z.input<typeof offerInput>): Promis
 /** Gibt genau das Total frei, das die prüfende Person sieht. Die Datenbank legt die Preise in derselben Änderung ab. */
 export async function releaseOffer(input: z.input<typeof offerInput> & { expectedTotal: number }): Promise<Result> {
   const parsed = offerInput.extend({ expectedTotal: z.number().int() }).safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Mindestens ein Ansatz ist ungültig." };
+  if (!parsed.success) return invalidOffer;
   const { supabase } = await requireAdmin();
-  const { id, version, overrides, expectedTotal } = parsed.data;
+  const { id, version, overrides, discounts, cashDiscount, expectedTotal } = parsed.data;
   const { project } = await getProject(id);
   if (project.version !== version || project.status !== "angefragt") return outdated;
-  if (calculate(project.config, withOverrides(await getPriceBasis(), overrides)).total !== expectedTotal) {
+  if (calculate(project.config, withOverrides(await getPriceBasis(), overrides), { discounts, cashDiscount }).total !== expectedTotal) {
     return { ok: false, error: "Im Katalog hat sich ein Preis geändert. Lade die Seite neu und prüfe das Total nochmals." };
   }
   const { data, error } = await supabase
-    .from("projects").update({ status: "offeriert", price_overrides: overrides }).eq("id", id).eq("version", version).select("id").maybeSingle();
+    .from("projects").update({ status: "offeriert", price_overrides: overrides, discounts, cash_discount: cashDiscount }).eq("id", id).eq("version", version).select("id").maybeSingle();
   if (error) return failed;
   if (!data) return outdated;
   await notifyOwner(project); // Scheitert der Versand, zeigt es die Prüfseite und bietet ihn erneut an.

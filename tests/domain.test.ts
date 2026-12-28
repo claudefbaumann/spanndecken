@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   acrossCeiling, alongWalls, contains, distance, distribute, isValidPolygon, isValidShape, roomMetrics, shapePoints, type Point,
 } from "@/lib/domain/geometry";
-import { calculate, withOverrides } from "@/lib/domain/pricing";
+import { calculate, suggestedQuantity, withOverrides } from "@/lib/domain/pricing";
 import { findIssues } from "@/lib/domain/project";
 import { projectConfigSchema, type Shape } from "@/lib/domain/types";
 import { basis, config } from "./fixtures";
@@ -71,7 +71,7 @@ describe("Kalkulation", () => {
     // 20 m² × 100 + 18 m × 10 + 4 × 5 + 100 Anfahrt
     expect(result.net).toBe(230_000);
     expect(result.total).toBe(248_630);
-    expect(result.vat).toBe(result.total - result.net);
+    expect(result).toMatchObject({ taxable: 230_000, vat: 18_630, rounding: 0, cashDiscount: 0 });
   });
 
   it("verdoppelt eine Position mit der Menge", () => {
@@ -114,14 +114,53 @@ describe("Kalkulation", () => {
     c.rooms.push({ ...c.rooms[0], id: crypto.randomUUID(), name: "Bad" });
     expect(calculate(c, basis()).net).toBe(450_000);
   });
+});
 
-  it("kennzeichnet nur verwendete Platzhalter", () => {
-    const b = basis();
-    b.catalog.find((i) => i.code === "spot")!.placeholder = true;
+describe("Rabatt, Skonto und Mengen", () => {
+  it("rundet Total und Betrag auf 5 Rappen und weist die Differenz aus", () => {
     const c = config();
-    expect(calculate(c, b).usesPlaceholders).toBe(false);
+    c.rooms[0].quantities = { spot: 3 };
+    // 2300.00 + 211.05 = 2511.05, 3 % Skonto 75.33
+    const result = calculate(c, basis(), { discounts: {}, cashDiscount: 3 });
+    expect(result).toMatchObject({ net: 251_105, cashDiscount: 7_533, taxable: 243_570, vat: 19_729, rounding: 1, total: 263_300 });
+    expect(result.taxable + result.vat + result.rounding).toBe(result.total);
+  });
+
+  it("rundet jede Position nach Abzug des Skontos einzeln", () => {
+    const c = config();
     c.rooms[0].quantities = { spot: 1 };
-    expect(calculate(c, b).usesPlaceholders).toBe(true);
+    c.rooms.push({ ...c.rooms[0], id: crypto.randomUUID() }, { ...c.rooms[0], id: crypto.randomUUID() });
+    const b = basis({ vat_rate: 0 });
+    b.catalog.find((i) => i.code === "spot")!.price = 70.38; // 69.6762 wird dreimal zu 69.70 statt 209.03 zu 209.05
+    const base = 3 * 2_200 + 100;
+    expect(calculate(c, b, { discounts: {}, cashDiscount: 1 }).taxable).toBe(Math.round(base * 99) + 3 * 6_970);
+  });
+
+  it("zeigt geschenkte und von Hand erfasste Positionen ohne Preis", () => {
+    const c = config();
+    c.rooms[0].quantities = { spot: 2, schaum: 1 };
+    const b = basis();
+    b.catalog.find((i) => i.code === "schaum")!.price = 0;
+    const lines = calculate(c, b, { discounts: { spot: 100, matt: 25 }, cashDiscount: 0 }).sections[0].lines;
+    expect(lines.find((l) => l.code === "spot")).toMatchObject({ price: 70.35, discount: 100, amount: 0 });
+    expect(lines.find((l) => l.code === "schaum")).toMatchObject({ amount: 0 });
+    expect(lines.find((l) => l.code === "matt")).toMatchObject({ amount: 150_000 });
+    expect(lines.some((l) => l.code === "weiss")).toBe(false);
+  });
+
+  it("rechnet Anfahrten einzeln und nimmt den Text für die Offerte", () => {
+    const c = config();
+    c.site.trips = 2;
+    const b = basis();
+    b.catalog.find((i) => i.code === "anfahrt")!.meta = { title: "Anreise", article: "7", description: "- Material" };
+    expect(calculate(c, b).sections.at(-1)!.lines[0]).toMatchObject({ quantity: 2, amount: 20_000, title: "Anreise", article: "7", description: "- Material" });
+  });
+
+  it("schlägt Mengen vor", () => {
+    const { catalog } = basis();
+    catalog.find((i) => i.code === "spot")!.meta = { symbol: "spot" };
+    const room = { ...config().rooms[0], quantities: { spot: 6 } };
+    expect((["area", "perimeter", "spots"] as const).map((source) => suggestedQuantity(source, room, catalog))).toEqual([20, 18, 6]);
   });
 });
 

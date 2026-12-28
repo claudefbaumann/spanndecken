@@ -14,7 +14,7 @@ import { StatusBadge } from "@/components/ui/status";
 import type { ProjectFile } from "@/lib/data";
 import { calculate, formatRappen } from "@/lib/domain/pricing";
 import { findIssues, isValidZip, newRoom, steps, type Issue, type StepId } from "@/lib/domain/project";
-import { type PriceBasis, type ProjectConfig, type ProjectStatus, type Room } from "@/lib/domain/types";
+import { type PriceBasis, type OfferTerms, type ProjectConfig, type ProjectStatus, type Room } from "@/lib/domain/types";
 import { FileSection } from "./files";
 import { PhotoMeasure } from "./photo-measure";
 import { CeilingStep, QuantityStep, RoomStep } from "./room-steps";
@@ -24,10 +24,10 @@ const roomStepIds: StepId[] = ["raum", "decke", "licht", "extras"];
 
 type Props = {
   project: { id: string; title: string; status: ProjectStatus; version: number; config: ProjectConfig; released: boolean };
-  basis: PriceBasis; initialFiles: ProjectFile[]; isAdmin: boolean; photoMeasurement: boolean;
+  basis: PriceBasis; terms: OfferTerms; initialFiles: ProjectFile[]; isAdmin: boolean; photoMeasurement: boolean;
 };
 
-export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasurement }: Props) {
+export function Configurator({ project, basis, terms, initialFiles, isAdmin, photoMeasurement }: Props) {
   const router = useRouter();
   const [title, setTitle] = useState(project.title);
   const [config, setConfig] = useState(project.config);
@@ -47,7 +47,7 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
   const stale = (savedVersions.get(project.id) ?? 0) > project.version && state.status === "saved" && config === project.config;
   useEffect(() => { if (stale) router.refresh(); }, [stale, router]);
 
-  const calculation = useMemo(() => calculate(config, basis), [config, basis]);
+  const calculation = useMemo(() => calculate(config, basis, terms), [config, basis, terms]);
   const issues = useMemo(() => findIssues(config), [config]);
   const room = config.rooms.find((r) => r.id === roomId) ?? config.rooms[0];
   const motif = files.findLast((file) => file.kind === "druckmotiv")?.url ?? null;
@@ -193,6 +193,10 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
               <ChoiceGroup legend="Parkmöglichkeit" columns="grid-cols-2" disabled={readOnly}
                 value={config.site.parking === null ? null : config.site.parking ? "ja" : "nein"}
                 options={[{ value: "ja", label: "Ja" }, { value: "nein", label: "Nein" }]} onChange={(value) => patchSite({ parking: value === "ja" })} />
+              {isAdmin && (
+                <NumberField label="Anzahl Anfahrten" min={1} max={100} value={config.site.trips} disabled={readOnly} hint="Nur für Admins sichtbar"
+                  onChange={(trips) => trips !== null && patchSite({ trips })} />
+              )}
             </div>
           )}
 
@@ -235,7 +239,6 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
         </div>
 
         <footer className="tall:sticky bottom-0 z-20 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:static">
-          {calculation.usesPlaceholders && <p className="mb-2 rounded-md bg-notice px-2.5 py-1 text-sm text-notice-ink">Beispielpreise, keine echten Ansätze</p>}
           {statusError && <p role="alert" className="mb-2 text-sm text-danger">{statusError}</p>}
           <div className="flex items-end justify-between gap-3">
             <button type="button" className="rounded text-left" onClick={() => details.current?.showModal()}>
@@ -263,7 +266,6 @@ export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasu
           <h2 className="text-2xl font-semibold tracking-tight">Aufschlüsselung</h2>
           <Button variant="ghost" className="-mr-2 -mt-1 px-3" aria-label="Schliessen" onClick={() => details.current?.close()}><X size={20} aria-hidden /></Button>
         </div>
-        {calculation.usesPlaceholders && <div className="mb-5"><Notice>Beispielpreise, keine echten Ansätze.</Notice></div>}
         <PriceTable calculation={calculation} />
         <Link href={`/projekte/${project.id}/offerte`} className={buttonClass("secondary", "mt-6")}
           onClick={openAfterSaving(`/projekte/${project.id}/offerte`)}>

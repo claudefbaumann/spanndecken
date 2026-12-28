@@ -100,7 +100,6 @@ test("Konfigurieren, speichern, anfragen, offerieren", async ({ page, browser })
   const id = page.url().split("/").pop();
   await page.goto(`/projekte/${id}/offerte`);
   await expect(page.getByRole("heading", { name: "Richtofferte" })).toBeVisible();
-  await expect(page.getByText("Beispielrechnung")).toBeVisible();
 
   // Fremde sehen das Projekt nicht, Admins können es offerieren.
   const other = await browser.newPage();
@@ -138,6 +137,10 @@ test("Konfigurieren, speichern, anfragen, offerieren", async ({ page, browser })
     await expect(admin.getByText("Im Katalog hat sich ein Preis geändert")).toBeVisible();
     await admin.reload();
     expect(await rowTotal(admin)).toBeGreaterThan(adjusted);
+    await admin.getByLabel("Rabatt auf eine Position").selectOption({ label: "Anfahrt und Installation" });
+    await admin.getByLabel("Rabatt Anfahrt und Installation", { exact: true }).fill("100");
+    await admin.getByLabel("Skonto").fill("2");
+    await expect(admin.getByText("Skonto 2 %")).toBeVisible();
     const approved = await rowTotal(admin);
     await admin.getByRole("button", { name: "Offerte freigeben" }).click();
     await admin.getByRole("button", { name: "Freigeben", exact: true }).click();
@@ -146,8 +149,10 @@ test("Konfigurieren, speichern, anfragen, offerieren", async ({ page, browser })
     expect(await mailText(customer, "Deine Offerte ist bereit")).toContain(`/projekte/${id}/offerte`);
     await service().from("catalog_items").update({ price: 100 }).eq("code", "anfahrt");
     await page.goto(`/projekte/${id}/offerte`);
-    await expect(page.getByRole("heading", { name: /^Offerte Nr\. \d{2}_\d{3,}$/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Offerte \d{2}_\d{3,}$/ })).toBeVisible();
     expect(await rowTotal(page)).toBe(approved);
+    await expect(page.getByText("Skonto 2%")).toBeVisible();
+    await expect(page.getByRole("row", { name: /Anfahrt und Installation.*130\.00 100% 0\.00/ })).toBeVisible();
   } finally {
     await service().from("catalog_items").update({ price: 100 }).eq("code", "anfahrt");
   }

@@ -22,13 +22,6 @@ Eine Position MUST Menge mal Ansatz sein. Die Menge folgt der Einheit des Ansatz
 - **WHEN** ein Richtpreis angezeigt wird
 - **THEN** sind Betrag ohne MWST, MWST-Satz und Betrag inkl. MWST ersichtlich
 
-### Requirement: Platzhalterpreise kenntlich machen
-Solange ein verwendeter Ansatz ein Platzhalter ist, MUST die App den Richtpreis und die Offerte deutlich als Beispielrechnung kennzeichnen.
-
-#### Scenario: Platzhalter in Verwendung
-- **WHEN** mindestens eine Position einen Platzhalterpreis nutzt
-- **THEN** erscheint der Hinweis «Beispielpreise»
-
 ### Requirement: Druckbare Richtofferte
 Die App MUST je Projekt eine Richtofferte zeigen, die sich sauber auf A4 drucken oder als PDF sichern lässt.
 

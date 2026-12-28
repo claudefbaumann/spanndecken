@@ -122,7 +122,7 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
 
   it("legt bei der Freigabe die dann gültigen Preise ab und sperrt die Offerte", async () => {
     const change = (client: SupabaseClient, values: object) =>
-      client.from("projects").update(values).eq("id", project).select("price_snapshot, price_overrides, requested_at, released_at, offer_number").single();
+      client.from("projects").update(values).eq("id", project).select("price_snapshot, price_overrides, discounts, cash_discount, requested_at, released_at, offer_number").single();
     const { data: item } = await service.from("catalog_items")
       .insert({ code: `test-${crypto.randomUUID().slice(0, 8)}`, group: "extra", label: "Testposition", unit: "stk", price: 10, active: false, placeholder: true }).select("id, code").single();
     const setPrice = (price: number) => service.from("catalog_items").update({ price }).eq("id", item!.id);
@@ -136,11 +136,14 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
       expect((await change(admin, { price_overrides: { matt: -1 } })).error?.code).toBe("23514");
       expect((await change(admin, { price_overrides: { matt: "gratis" } })).error?.code).toBe("23514");
       expect((await change(admin, { config: { v: 1, geprueft: true } })).error).toBeNull();
+      for (const values of [{ discounts: { matt: 5 } }, { cash_discount: 2 }]) expect((await change(anna, values)).error?.code).toBe("42501");
+      for (const values of [{ discounts: { matt: 101 } }, { discounts: { matt: "alles" } }, { cash_discount: 101 }]) expect((await change(admin, values)).error?.code).toBe("23514");
 
       await setPrice(20);
-      const released = (await change(admin, { status: "offeriert", price_overrides: { matt: 77.5 } })).data!;
+      const released = (await change(admin, { status: "offeriert", price_overrides: { matt: 77.5 }, discounts: { matt: 100 }, cash_discount: 2 })).data!;
       expect(released.released_at).not.toBeNull();
       expect(released.offer_number).toMatch(/^\d{2}_\d{3,}$/);
+      expect(released).toMatchObject({ discounts: { matt: 100 }, cash_discount: 2 });
       expect((await change(admin, { offer_number: "26_001" })).error?.code).toBe("42501");
       expect(stored(released, item!.code)).toMatchObject({ price: 20, placeholder: true });
       expect(stored(released, "matt")).toMatchObject({ price: 77.5, placeholder: false });
@@ -148,7 +151,7 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
       await setPrice(30);
       const read = await anna.from("projects").select("price_snapshot").eq("id", project).single();
       expect(stored(read.data!, item!.code)?.price).toBe(20);
-      for (const values of [{ title: "x" }, { config: { v: 1 } }, { price_overrides: {} }, { status: "entwurf" }]) {
+      for (const values of [{ title: "x" }, { config: { v: 1 } }, { price_overrides: {} }, { discounts: {} }, { cash_discount: 0 }, { status: "entwurf" }]) {
         expect((await change(admin, values)).error?.code).toBe("42501");
       }
       expect((await change(admin, { status: "angefragt" })).data!.released_at).toBeNull();

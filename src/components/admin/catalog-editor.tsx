@@ -8,7 +8,7 @@ import { useId, useState, useTransition } from "react";
 import { addCatalogItem, reorderCatalog, updateCatalogItem, type CatalogInput } from "@/actions/admin";
 import { Button, parseNumber, PriceInput } from "@/components/ui/controls";
 import { inputClass } from "@/components/ui/controls-class";
-import { finishes, priceUnits, symbols, unitLabels, type CatalogGroup, type CatalogItem, type Finish, type PriceUnit, type SymbolKind } from "@/lib/domain/types";
+import { finishes, priceUnits, quantitySources, symbols, unitLabels, type CatalogGroup, type CatalogItem, type Finish, type PriceUnit, type QuantitySource, type SymbolKind } from "@/lib/domain/types";
 
 const preselected = "Der oberste aktive Eintrag ist bei neuen Räumen vorausgewählt.";
 const groups: { id: CatalogGroup; title: string; hint: string; extendable: boolean }[] = [
@@ -26,6 +26,8 @@ const symbolLabels: Record<SymbolKind, string> = {
   cove: "Lichtlinie am Rand", channel: "Lichtkanal", profile: "Lichtprofil", slot: "Schlitz", spot: "Einbauspot", "lamp-small": "Pendel klein",
   "lamp-large": "Pendel gross", detector: "Melder", vent: "Lüftungsgitter", valve: "Ventil", exit: "Fluchtwegschild", emergency: "Notlicht", other: "Neutraler Einbau",
 };
+
+const sourceLabels: Record<QuantitySource, string> = { area: "Fläche", perimeter: "Umfang", spots: "Anzahl Einbauspots" };
 
 export function CatalogEditor({ catalog }: { catalog: CatalogItem[] }) {
   return (
@@ -183,9 +185,25 @@ function Row({ group, item, onDone, className = "" }: { group: CatalogGroup; ite
             </select>
           </label>
         )}
+        {(group === "light" || group === "extra") && (
+          <label className="w-44"><span className={small}>Menge vorschlagen</span>
+            <select className={inputClass} value={draft.meta.follows ?? ""} onChange={(e) => setMeta({ follows: (e.target.value || undefined) as QuantitySource | undefined })}>
+              <option value="">kein Vorschlag</option>
+              {quantitySources.map((source) => <option key={source} value={source}>{sourceLabels[source]}</option>)}
+            </select>
+          </label>
+        )}
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-brand" checked={draft.active} onChange={(e) => set({ active: e.target.checked })} />Aktiv</label>
         <Button type="submit" variant={dirty ? "primary" : "secondary"} disabled={!dirty || pending} aria-label={`${name} speichern`}>Speichern</Button>
         {!item.id && <Button variant="ghost" onClick={onDone}>Abbrechen</Button>}
+        <details className="basis-full">
+          <summary className="flex min-h-9 w-fit cursor-pointer items-center text-sm underline underline-offset-4">Text auf der Offerte{draft.meta.title || draft.meta.article || draft.meta.description ? "" : " ergänzen"}</summary>
+          <div className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+            <label><span className={small}>Titel auf der Offerte</span><input className={inputClass} maxLength={160} placeholder={draft.label} value={draft.meta.title ?? ""} onChange={(e) => setMeta({ title: e.target.value || undefined })} /></label>
+            <label><span className={small}>Produktcode</span><input className={inputClass} maxLength={40} value={draft.meta.article ?? ""} onChange={(e) => setMeta({ article: e.target.value || undefined })} /></label>
+            <label className="sm:col-span-2"><span className={small}>Beschreibung, Zeilen mit «-» am Anfang werden zu Aufzählungen</span><textarea className={`${inputClass} py-2`} rows={3} maxLength={600} value={draft.meta.description ?? ""} onChange={(e) => setMeta({ description: e.target.value || undefined })} /></label>
+          </div>
+        </details>
       </form>
       {message && <p role={message.ok ? "status" : "alert"} className={`mt-2 flex items-center gap-1 text-sm ${message.ok ? "text-brand" : "text-danger"}`}>{message.ok && <Check size={16} aria-hidden />}{message.text}</p>}
     </div>

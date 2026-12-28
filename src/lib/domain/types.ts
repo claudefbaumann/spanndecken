@@ -17,6 +17,10 @@ export type SymbolKind = (typeof symbols)[number];
 export const finishes = ["matt", "satin", "gloss"] as const;
 export type Finish = (typeof finishes)[number];
 
+/** Woraus sich die vorgeschlagene Menge eines Eintrags ergibt. */
+export const quantitySources = ["area", "perimeter", "spots"] as const;
+export type QuantitySource = (typeof quantitySources)[number];
+
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
 export const catalogMetaSchema = z.object({
@@ -24,6 +28,11 @@ export const catalogMetaSchema = z.object({
   mm: z.number().min(0).max(3000).optional().catch(undefined),
   finish: z.enum(finishes).optional().catch(undefined),
   symbol: z.enum(symbols).optional().catch(undefined),
+  follows: z.enum(quantitySources).optional().catch(undefined),
+  /** Angaben für die Offerte: Bezeichnung statt des kurzen Namens, Produktcode und Beschreibung. */
+  title: z.string().optional().catch(undefined),
+  article: z.string().optional().catch(undefined),
+  description: z.string().optional().catch(undefined),
 });
 
 export const catalogItemSchema = z.object({
@@ -56,6 +65,10 @@ export const settingsSchema = z.object({
   offer_intro: z.string().default(offerIntro),
   offer_closing: z.string().default(offerClosing),
   offer_signatory: z.string().default(""),
+  company_tagline: z.string().default(""),
+  vat_number: z.string().default(""),
+  offer_footer: z.string().default(""),
+  offer_valid_days: z.number().default(0),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -65,6 +78,11 @@ export type PriceBasis = z.infer<typeof priceBasisSchema>;
 /** Ansätze, die nur für eine einzelne Offerte gelten: Code und Preis. */
 export const priceOverridesSchema = z.record(z.string().max(60), z.number().min(0).max(1_000_000));
 export type PriceOverrides = z.infer<typeof priceOverridesSchema>;
+
+/** Rabatt je Position und Skonto auf das Zwischentotal, beides in Prozent. */
+export const discountsSchema = z.record(z.string().max(60), z.number().min(0).max(100));
+export type OfferTerms = { discounts: Record<string, number>; cashDiscount: number };
+export const noTerms: OfferTerms = { discounts: {}, cashDiscount: 0 };
 
 // Masse in cm. Obergrenze 100 m pro Seite.
 const length = z.number().min(10).max(10_000);
@@ -117,6 +135,8 @@ export const projectConfigSchema = z.strictObject({
     city: z.string().max(80),
     floor: z.number().int().min(-10).max(100),
     parking: z.boolean().nullable(),
+    /** Anzahl Anfahrten, von Admins bei der Prüfung festgelegt. */
+    trips: z.number().int().min(1).max(100).default(1),
   }),
   rooms: z.array(roomSchema).min(1).max(30),
   contact: z.strictObject({

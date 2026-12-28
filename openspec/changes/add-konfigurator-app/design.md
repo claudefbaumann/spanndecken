@@ -18,4 +18,4 @@ Ziele: ein schlanker, sicherer Ablauf vom Raum bis zur Richtofferte. Nicht-Ziele
 ## Risks / Trade-offs
 - Viele Lichtquellen belasten schwache Geräte → Leuchtflächen sind selbstleuchtend, echte Lichtquellen sind begrenzt.
 - Der mitgelieferte Mailversand von Supabase ist stark limitiert → vor dem Start mit echten Benutzern eigenen Mail-Dienst hinterlegen.
-- Platzhalterpreise könnten für echt gehalten werden → deutlicher Hinweis in App und Offerte.
+- Platzhalterpreise könnten für echt gehalten werden → Der Auftraggeber hat den Hinweis in App und Offerte am 28.12.2026 bewusst entfernen lassen.

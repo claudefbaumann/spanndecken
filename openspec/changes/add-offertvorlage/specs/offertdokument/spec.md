@@ -1,15 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Aufbau als Geschäftsbrief
-Die Offerte MUST Briefkopf, Empfänger, Ort und Datum, Objekt, Auftrag, Anrede, Einleitung, nummerierte Positionen mit Einheit, Menge, Ansatz und Betrag, Total ohne MWST, MWST, Total inkl. MWST, Schlusstext und Unterschrift in dieser Reihenfolge zeigen.
+Die Offerte MUST Absender, Empfänger, Datum, Objekt, Anrede, Einleitung, nummerierte Positionen, Total, MWST, Betrag inkl. MWST, Schlusstext und Unterschrift zeigen. Einzelheiten regelt `offertpositionen`.
 
 #### Scenario: Mehrere Räume
 - **WHEN** ein Projekt zwei Räume hat
-- **THEN** sind die Positionen des ersten Raums mit 1.01, 1.02 und die des zweiten mit 2.01, 2.02 nummeriert, je mit eigenem Total
+- **THEN** steht über den Positionen jedes Raums sein Name, und die Nummerierung läuft weiter
 
 #### Scenario: Mehrere Seiten
 - **WHEN** die Offerte beim Drucken mehr als eine Seite füllt
-- **THEN** steht der Briefkopf auf jeder Seite
+- **THEN** wiederholen sich die Spaltentitel auf jeder Seite
 
 ### Requirement: Offertnummer
 Eine Offerte MUST bei der Freigabe eine fortlaufende, pro Jahr neu beginnende Nummer erhalten. Benutzer MUST NOT sie ändern können.

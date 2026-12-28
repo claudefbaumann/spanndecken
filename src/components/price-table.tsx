@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { formatFrancs, formatNumber, formatRappen, type Calculation, type PriceLine } from "@/lib/domain/pricing";
 import { unitLabels } from "@/lib/domain/types";
 
-const quantity = (line: PriceLine) => (line.unit === "pauschal" ? "pauschal" : `${formatNumber(line.quantity)} ${unitLabels[line.unit]}`);
+const quantity = (line: PriceLine) => (line.unit === "pauschal" ? `${line.quantity === 1 ? "" : `${formatNumber(line.quantity)} × `}pauschal` : `${formatNumber(line.quantity)} ${unitLabels[line.unit]}`);
 
 /** Mit `editPrice` ersetzt ein Eingabefeld den Ansatz; auf schmalen Bildschirmen steht die Menge dann bei der Position. */
 export function PriceTable({ calculation, editPrice }: { calculation: Calculation; editPrice?: (line: PriceLine) => ReactNode }) {
@@ -32,7 +32,7 @@ export function PriceTable({ calculation, editPrice }: { calculation: Calculatio
             <tbody>
               {section.lines.map((line) => (
                 <tr key={line.code} className={`border-b border-line/70 ${editPrice ? "align-middle" : "align-top"}`}>
-                  <td className={`pr-2 ${editPrice ? "py-2.5 wrap-anywhere hyphens-auto" : "py-1.5"}`}>{line.label}{editPrice && <span className="block text-muted sm:hidden">{quantity(line)}</span>}</td>
+                  <td className={`pr-2 ${editPrice ? "py-2.5 wrap-anywhere hyphens-auto" : "py-1.5"}`}>{line.label}{line.discount > 0 && <span className="block text-muted">{formatNumber(line.discount)} % Rabatt</span>}{editPrice && <span className="block text-muted sm:hidden">{quantity(line)}</span>}</td>
                   <td className={`whitespace-nowrap py-1.5 pr-2 text-right ${quantityColumn}`}>{quantity(line)}</td>
                   <td className={`whitespace-nowrap py-1.5 pr-2 text-right ${priceColumn}`}>{editPrice?.(line) ?? formatFrancs(line.price)}</td>
                   <td className="whitespace-nowrap py-1.5 text-right">{formatRappen(line.amount)}</td>
@@ -49,8 +49,11 @@ export function PriceTable({ calculation, editPrice }: { calculation: Calculatio
         </section>
       ))}
       <dl className="ml-auto max-w-xs space-y-1 break-inside-avoid border-t-2 border-ink pt-3">
-        <div className="flex justify-between"><dt>Total ohne MWST</dt><dd>{formatRappen(calculation.net)}</dd></div>
-        <div className="flex justify-between text-muted"><dt>MWST {formatNumber(calculation.vatRate)} %, gerundet</dt><dd>{formatRappen(calculation.vat)}</dd></div>
+        {calculation.showsSubtotal && <div className="flex justify-between"><dt>Zwischentotal</dt><dd>{formatRappen(calculation.net)}</dd></div>}
+        {calculation.cashDiscount > 0 && <div className="flex justify-between"><dt>Skonto {formatNumber(calculation.cashDiscountRate)} %</dt><dd>{formatRappen(-calculation.cashDiscount)}</dd></div>}
+        <div className="flex justify-between"><dt>Total ohne MWST</dt><dd>{formatRappen(calculation.taxable)}</dd></div>
+        <div className="flex justify-between text-muted"><dt>MWST {formatNumber(calculation.vatRate)} %</dt><dd>{formatRappen(calculation.vat)}</dd></div>
+        {calculation.rounding !== 0 && <div className="flex justify-between text-muted"><dt>Rundungsdifferenz</dt><dd>{formatRappen(calculation.rounding)}</dd></div>}
         <div className="flex justify-between text-lg font-semibold"><dt>Total inkl. MWST</dt><dd>{formatRappen(calculation.total)}</dd></div>
       </dl>
     </div>

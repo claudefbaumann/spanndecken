@@ -6,5 +6,5 @@
 - **Das Logo wird nicht abgelegt.** Ein neues Logo erscheint sofort überall, auch auf früheren Offerten.
 - **Logo wird auf dem Server neu gezeichnet** und als PNG gespeichert. So gelangt keine fremde Datei (etwa ein SVG mit
   Skript) in den öffentlichen Speicher. Weisser Hintergrund wird transparent, weil das Logo auch auf Gold steht.
-- **Seitenkopf über `thead`**, damit ihn der Browser beim Drucken auf jeder Seite wiederholt.
+- Den Aufbau der Offerte regelt inzwischen `add-offertpositionen`.
 - Die Offerte spricht Kunden mit «Sie» an, die App mit «du».
