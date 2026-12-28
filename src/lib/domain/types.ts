@@ -78,6 +78,8 @@ export const roomSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().trim().min(1).max(80),
   shape: shapeSchema,
+  /** Masse stammen aus Fotos und sind noch nicht nachgemessen. */
+  estimated: z.boolean().default(false),
   areaOverride: z.number().min(0.1).max(10_000).nullable(),
   perimeterOverride: z.number().min(0.1).max(4_000).nullable(),
   extraCorners: z.number().int().min(0).max(500),

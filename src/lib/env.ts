@@ -9,6 +9,9 @@ function required(name: "SUPABASE_URL" | "SUPABASE_PUBLISHABLE_KEY") {
 export const supabaseUrl = () => required("SUPABASE_URL");
 export const supabaseKey = () => required("SUPABASE_PUBLISHABLE_KEY");
 
+/** Ohne Schlüssel bleibt die Vermessung aus Fotos ausgeblendet. */
+export const photoMeasurementEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
+
 /** Adresse für Links in E-Mails. Bewusst nicht aus dem Host-Header, der ist fälschbar. */
 export function siteUrl() {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");

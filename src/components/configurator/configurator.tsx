@@ -4,7 +4,7 @@ import { Check, CircleAlert, Plus, Printer, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { changeStatus } from "@/actions/projects";
+import { changeStatus, deleteFile } from "@/actions/projects";
 import { PriceTable } from "@/components/price-table";
 import { Viewer } from "@/components/scene/viewer";
 import { ConfirmButton } from "@/components/ui/confirm";
@@ -16,6 +16,7 @@ import { calculate, formatRappen } from "@/lib/domain/pricing";
 import { findIssues, isValidZip, newRoom, steps, type Issue, type StepId } from "@/lib/domain/project";
 import { projectStatuses, statusLabels, type PriceBasis, type ProjectConfig, type ProjectStatus, type Room } from "@/lib/domain/types";
 import { FileSection } from "./files";
+import { PhotoMeasure } from "./photo-measure";
 import { CeilingStep, QuantityStep, RoomStep } from "./room-steps";
 import { savedVersions, useAutosave, type SaveState } from "./use-autosave";
 
@@ -23,10 +24,10 @@ const roomStepIds: StepId[] = ["raum", "decke", "licht", "extras"];
 
 type Props = {
   project: { id: string; title: string; status: ProjectStatus; version: number; config: ProjectConfig };
-  basis: PriceBasis; initialFiles: ProjectFile[]; isAdmin: boolean;
+  basis: PriceBasis; initialFiles: ProjectFile[]; isAdmin: boolean; photoMeasurement: boolean;
 };
 
-export function Configurator({ project, basis, initialFiles, isAdmin }: Props) {
+export function Configurator({ project, basis, initialFiles, isAdmin, photoMeasurement }: Props) {
   const router = useRouter();
   const [title, setTitle] = useState(project.title);
   const [config, setConfig] = useState(project.config);
@@ -144,6 +145,11 @@ export function Configurator({ project, basis, initialFiles, isAdmin }: Props) {
                   {config.rooms.length > 1 && !readOnly && (
                     <ConfirmButton variant="secondary" danger className="px-3" label={`${room.name} entfernen`} title="Raum entfernen?" text={`«${room.name}» und alle Angaben dazu werden entfernt.`}
                       confirmLabel="Entfernen" action={async () => {
+                        for (const file of files.filter((f) => f.room_id === room.id)) {
+                          const removed = await deleteFile(file.id);
+                          if (!removed.ok) return removed;
+                          setFiles((current) => current.filter((f) => f.id !== file.id));
+                        }
                         const rest = config.rooms.filter((r) => r.id !== room.id);
                         setConfig({ ...config, rooms: rest });
                         setRoomId(rest[0].id);
@@ -155,6 +161,9 @@ export function Configurator({ project, basis, initialFiles, isAdmin }: Props) {
             </div>
           )}
 
+          {step === "raum" && !readOnly && photoMeasurement && (
+            <PhotoMeasure key={`f${room.id}`} projectId={project.id} room={room} catalog={basis.catalog} files={files} onFiles={setFiles} onApply={patchRoom} />
+          )}
           {step === "raum" && <RoomStep key={room.id} {...roomProps} />}
           {step === "decke" && (
             <>

@@ -20,6 +20,7 @@ export function newRoom(catalog: CatalogItem[], name: string): Room {
     id: crypto.randomUUID(),
     name,
     shape: { kind: "rect", width: 500, depth: 400, cutWidth: 200, cutDepth: 150, points: [] },
+    estimated: false,
     areaOverride: null,
     perimeterOverride: null,
     extraCorners: 0,

@@ -162,6 +162,48 @@ test("Dateien und Freiform", async ({ page }) => {
   await expect(page.getByText("plan.png", { exact: true })).toBeHidden();
 });
 
+test("Raum aus Fotos schätzen, korrigieren und übernehmen", async ({ page }) => {
+  await signIn(page, await createPerson());
+  await newProject(page);
+  const start = await total(page);
+  await page.getByRole("button", { name: "Masse aus Fotos schätzen" }).click();
+  const dialog = page.getByRole("dialog", { name: /Masse aus Fotos|Vorschlag/ });
+
+  await dialog.getByRole("button", { name: "Fotos auswerten" }).click();
+  await expect(dialog.getByText("Es fehlt noch: mindestens ein Foto")).toBeVisible();
+
+  const photo = await page.screenshot({ type: "png" });
+  await dialog.getByLabel("Fotos vom Raum: Dateien wählen").setInputFiles([
+    { name: "ecke-1.png", mimeType: "image/png", buffer: photo }, { name: "ecke-2.png", mimeType: "image/png", buffer: photo },
+  ]);
+  await expect(dialog.getByText("ecke-2.jpg", { exact: true })).toBeVisible();
+  await dialog.getByLabel("Was ist es?").fill("Fehlt");
+  await dialog.getByLabel("Mass", { exact: true }).fill("80");
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Fotos auswerten" }).click();
+  await expect(dialog.getByText("auf keinem Foto zu sehen")).toBeVisible();
+
+  await dialog.getByLabel("Was ist es?").fill("Breite der Tür");
+  await dialog.getByRole("button", { name: "Fotos auswerten" }).click();
+  await expect(dialog.getByText("± 12 %")).toBeVisible();
+  expect(await total(page)).toBe(start);
+
+  await dialog.getByLabel("Länge", { exact: true }).fill("6,0");
+  await expect(dialog.getByLabel("Lampenstelle bis 150 mm Durchmesser", { exact: true })).toHaveValue("3");
+  await dialog.getByRole("button", { name: "Masse übernehmen" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("definition").filter({ hasText: /^25.2 m²$/ })).toBeVisible();
+  await expect(page.getByLabel("Raumhöhe roh")).toHaveValue("262");
+  await expect(page.getByText("Gespeichert")).toBeVisible();
+  const id = page.url().split("/").pop();
+  await page.goto(`/projekte/${id}/offerte`);
+  await expect(page.getByText("Geschätzte Masse sind vor der Bestellung vor Ort zu messen.")).toBeVisible();
+
+  await page.goto(`/projekte/${id}`);
+  await page.getByRole("button", { name: "Masse sind nachgemessen" }).click();
+  await expect(page.getByText("Die Masse sind aus Fotos geschätzt.")).toBeHidden();
+});
+
 test("Admin pflegt Katalog", async ({ page }) => {
   await signIn(page, await createPerson("admin"));
   await page.goto("/admin/katalog");

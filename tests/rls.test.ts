@@ -93,6 +93,26 @@ describe.skipIf(!local || !secret)("Zugriffsregeln", () => {
     await status(admin, "entwurf");
   });
 
+  it("begrenzt Auswertungen von Fotos", async () => {
+    const book = (client: SupabaseClient) => client.rpc("book_photo_measurement", { pid: project });
+    expect((await book(anon)).error?.code).toBe("42501");
+    expect((await book(beat)).error?.code).toBe("42501");
+    expect((await anna.from("photo_measurements").insert({ user_id: annaId, project_id: project })).error?.code).toBe("42501");
+    const bookings = await Promise.all(Array.from({ length: 12 }, () => book(anna)));
+    expect(bookings.filter(({ error }) => !error)).toHaveLength(10);
+    expect(bookings.find(({ error }) => error)?.error?.code).toBe("23514");
+    expect((await anna.from("photo_measurements").delete().eq("user_id", annaId)).error?.code).toBe("42501");
+    expect((await beat.from("photo_measurements").select("id")).data).toEqual([]);
+    await service.from("photo_measurements").delete().eq("user_id", annaId);
+  });
+
+  it("ordnet Fotos zum Vermessen einem Raum zu", async () => {
+    const row = (kind: string) => ({ project_id: project, kind, path: `${project}/${kind}/${crypto.randomUUID()}.jpg`, name: "a.jpg", size: 4, mime_type: "image/jpeg" });
+    expect((await anna.from("project_files").insert(row("vermessung"))).error?.code).toBe("23514");
+    expect((await anna.from("project_files").insert({ ...row("bestand"), room_id: crypto.randomUUID() })).error?.code).toBe("23514");
+    expect((await anna.from("project_files").insert({ ...row("vermessung"), room_id: crypto.randomUUID() })).error).toBeNull();
+  });
+
   it("schützt Dateien über das Projekt", async () => {
     const path = `${project}/bestand/${crypto.randomUUID()}.png`;
     const image = new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" });

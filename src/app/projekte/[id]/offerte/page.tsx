@@ -48,9 +48,13 @@ export default async function Page({ params }: PageProps<"/projekte/[id]/offerte
               <li key={room.id}>
                 <strong className="font-medium">{room.name}:</strong> Raumhöhe {room.heightCm} cm, Abhängehöhe {label(room.height)}, {label(room.surface)},{" "}
                 {room.color === "wunschfarbe" ? `Wunschfarbe ${room.customHex}` : label(room.color)}
+                {room.estimated && ", Masse aus Fotos geschätzt"}
               </li>
             ))}
           </ul>
+          {rooms.some((room) => room.estimated) && (
+            <div className="mt-5 print:border print:border-notice-ink"><Notice>Geschätzte Masse sind vor der Bestellung vor Ort zu messen. Der Preis kann sich dadurch ändern.</Notice></div>
+          )}
           <div className="mt-8"><PriceTable calculation={calculation} /></div>
           {contact.note && <p className="mt-8 whitespace-pre-wrap text-sm"><strong className="font-medium">Bemerkung:</strong> {contact.note}</p>}
           <p className="mt-8 text-sm text-muted">Unverbindlicher Richtpreis auf Basis der gemachten Angaben. Der verbindliche Preis folgt nach Prüfung oder Besichtigung vor Ort.</p>

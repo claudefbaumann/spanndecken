@@ -42,6 +42,7 @@ Die Tests der Zugriffsregeln in `tests/rls.test.ts` laufen nur mit gesetzten `SU
 2. In Supabase unter Authentication: Site URL auf die Adresse der App setzen, `https://<adresse>/**` als Redirect URL
    erlauben, E-Mail-Bestätigung einschalten, Passwortlänge mindestens 10 und einen eigenen SMTP-Dienst hinterlegen.
 3. Auf Vercel `SUPABASE_URL` und `SUPABASE_PUBLISHABLE_KEY` setzen, bei eigener Domain auch `SITE_URL`.
+   `ANTHROPIC_API_KEY` schaltet «Masse aus Fotos schätzen» ein; ohne Schlüssel bleibt die Funktion ausgeblendet.
    `CRON_SECRET` ist ein zufälliger Wert ab 16 Zeichen: Damit hält der Zeitplan in `vercel.json` die Datenbank wach.
 4. Erste Person registrieren und einmalig im SQL-Editor zum Admin machen:
    `update public.profiles set role = 'admin' where email = '<adresse>';`

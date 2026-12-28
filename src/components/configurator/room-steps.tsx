@@ -1,9 +1,9 @@
 "use client";
 
-import { ChoiceGroup, NumberField, QuantityField, Toggle, type Choice } from "@/components/ui/controls";
+import { ChoiceGroup, Notice, NumberField, QuantityField, Toggle, type Choice } from "@/components/ui/controls";
 import { isValidShape, roomMetrics, shapePoints } from "@/lib/domain/geometry";
 import { formatFrancs, formatNumber } from "@/lib/domain/pricing";
-import { unitLabels, type CatalogGroup, type CatalogItem, type Room, type ShapeKind } from "@/lib/domain/types";
+import { unitLabels, type CatalogGroup, type CatalogItem, type Room, type Shape, type ShapeKind } from "@/lib/domain/types";
 import { ShapeEditor } from "./shape-editor";
 
 export type RoomStepProps = { room: Room; catalog: CatalogItem[]; disabled: boolean; onChange: (patch: Partial<Room>) => void };
@@ -26,10 +26,9 @@ const shapeChoices: Choice<ShapeKind>[] = (
   preview: <svg viewBox="0 0 28 28" className="size-7 shrink-0" aria-hidden="true"><path d={outlines[value]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>,
 }));
 
-export function RoomStep({ room, catalog, disabled, onChange }: RoomStepProps) {
-  const { shape } = room;
-  const metrics = roomMetrics(room);
-  const setShape = (patch: Partial<Room["shape"]>) => onChange({ shape: { ...shape, ...patch } });
+/** Raumform mit ihren Seitenlängen. */
+export function ShapeFields({ shape, disabled, onChange }: { shape: Shape; disabled: boolean; onChange: (shape: Shape) => void }) {
+  const setShape = (patch: Partial<Shape>) => onChange({ ...shape, ...patch });
   const side = (label: string, key: "width" | "depth" | "cutWidth" | "cutDepth") => (
     <NumberField label={label} suffix="m" decimals={2} min={0.1} max={100} disabled={disabled}
       value={shape[key] / 100} onChange={(value) => value !== null && setShape({ [key]: Math.round(value * 100) })} />
@@ -51,6 +50,21 @@ export function RoomStep({ room, catalog, disabled, onChange }: RoomStepProps) {
       {shape.kind !== "free" && !isValidShape(shape) && (
         <p role="alert" className="text-sm text-danger">Die Aussparung muss kleiner als der Raum sein.</p>
       )}
+    </div>
+  );
+}
+
+export function RoomStep({ room, catalog, disabled, onChange }: RoomStepProps) {
+  const metrics = roomMetrics(room);
+  return (
+    <div className="space-y-6">
+      {room.estimated && (
+        <Notice>
+          <p>Die Masse sind aus Fotos geschätzt. Miss den Raum nach, bevor du die Decke bestellst.</p>
+          {!disabled && <button type="button" className="mt-1 min-h-8 font-medium underline underline-offset-4" onClick={() => onChange({ estimated: false })}>Masse sind nachgemessen</button>}
+        </Notice>
+      )}
+      <ShapeFields shape={room.shape} disabled={disabled} onChange={(shape) => onChange({ shape })} />
 
       <dl className="grid grid-cols-3 gap-3 rounded-lg bg-brand-soft px-4 py-3 tabular-nums">
         {[["Fläche", `${formatNumber(metrics.area)} m²`], ["Umfang", `${formatNumber(metrics.perimeter)} m`], ["Ecken", String(metrics.corners)]].map(([term, value]) => (

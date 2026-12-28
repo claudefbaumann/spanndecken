@@ -89,23 +89,25 @@ const extensions: Record<string, string> = {
 const fileInput = z.object({
   projectId: id,
   kind: z.enum(fileKinds),
+  roomId: z.uuid().nullable().default(null),
   name: z.string().trim().min(1).max(200),
   size: z.number().int().min(1).max(10 * 1024 * 1024),
   mimeType: z.string().refine((type) => type in extensions),
-});
+}).refine((file) => (file.kind === "vermessung") === (file.roomId !== null));
 
 /** Erfasst die Datei und gibt eine kurzlebige Adresse zurück, an die der Browser sie direkt hochlädt. */
 export async function prepareUpload(input: z.input<typeof fileInput>): Promise<Result<{ fileId: string; uploadUrl: string }>> {
   const parsed = fileInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Nur Bilder (JPG, PNG, WebP, HEIC) oder PDF bis 10 MB sind möglich." };
-  const { projectId, kind, name, size, mimeType } = parsed.data;
+  const { projectId, kind, roomId, name, size, mimeType } = parsed.data;
   if (kind === "druckmotiv" && !["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
     return { ok: false, error: "Das Druckmotiv muss ein JPG, PNG oder WebP sein." };
   }
+  if (kind === "vermessung" && mimeType !== "image/jpeg") return { ok: false, error: "Für die Vermessung sind nur JPG-Fotos möglich." };
   const { supabase } = await requireUser();
   const path = `${projectId}/${kind}/${crypto.randomUUID()}.${extensions[mimeType]}`;
   const { data: file, error } = await supabase
-    .from("project_files").insert({ project_id: projectId, kind, name, size, mime_type: mimeType, path }).select("id").single();
+    .from("project_files").insert({ project_id: projectId, kind, room_id: roomId, name, size, mime_type: mimeType, path }).select("id").single();
   if (error) return error.code === "23514" ? { ok: false, error: "Höchstens 40 Dateien pro Projekt." } : failed;
   const signed = await supabase.storage.from("projektdateien").createSignedUploadUrl(path);
   if (signed.error) {

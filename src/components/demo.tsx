@@ -16,7 +16,7 @@ const catalog = [
 const base: Room = {
   id: "00000000-0000-4000-8000-000000000000", name: "Beispielraum",
   shape: { kind: "l", width: 640, depth: 480, cutWidth: 240, cutDepth: 180, points: [] },
-  areaOverride: null, perimeterOverride: null, extraCorners: 0, heightCm: 260, height: "h100", surface: "hochglanz", color: "nachtblau",
+  estimated: false, areaOverride: null, perimeterOverride: null, extraCorners: 0, heightCm: 260, height: "h100", surface: "hochglanz", color: "nachtblau",
   customHex: "#ffffff", perforation: false, print: false, quantities: { spot: 8, fuge: 22.4 },
 };
 

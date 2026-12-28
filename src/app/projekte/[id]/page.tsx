@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/app-header";
 import { Configurator } from "@/components/configurator/configurator";
+import { photoMeasurementEnabled } from "@/lib/env";
 import { getProject, getProjectFiles } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Projekt" };
@@ -12,7 +13,7 @@ export default async function Page({ params }: PageProps<"/projekte/[id]">) {
   return (
     <>
       <AppHeader isAdmin={user.isAdmin} />
-      <Configurator key={`${project.id}-${project.version}`} isAdmin={user.isAdmin} basis={basis} initialFiles={files}
+      <Configurator key={`${project.id}-${project.version}`} isAdmin={user.isAdmin} basis={basis} initialFiles={files} photoMeasurement={photoMeasurementEnabled()}
         project={{ id: project.id, title: project.title, status: project.status, version: project.version, config: project.config }} />
     </>
   );

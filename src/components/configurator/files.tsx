@@ -10,22 +10,37 @@ import type { FileKind, ProjectFile } from "@/lib/data";
 const byExtension: Record<string, string> = { heic: "image/heic", heif: "image/heif", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf" };
 const typeOf = (file: File) => file.type || byExtension[file.name.split(".").pop()?.toLowerCase() ?? ""] || "";
 
-export function FileSection({ projectId, kind, title, hint, files, onChange, disabled }: {
+export function FileSection({ projectId, kind, title, hint, files, onChange, disabled, roomId = null, max, accept, prepare }: {
   projectId: string; kind: FileKind; title: string; hint: string; files: ProjectFile[]; disabled: boolean;
   onChange: (update: (files: ProjectFile[]) => ProjectFile[]) => void;
+  /** Nur für Dateien, die zu einem einzelnen Raum gehören. */
+  roomId?: string | null; max?: number; accept?: string;
+  /** Bearbeitet die Datei vor dem Hochladen. */
+  prepare?: (file: File) => Promise<File>;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const own = files.filter((file) => file.kind === kind);
+  const own = files.filter((file) => file.kind === kind && file.room_id === roomId);
 
   async function upload(list: FileList) {
     setBusy(true);
     setError(undefined);
-    for (const file of list) {
+    let count = own.length;
+    for (const original of list) {
+      if (max && count >= max) { setError(`Höchstens ${max} Dateien.`); break; }
+      let file = original;
+      if (prepare) {
+        try {
+          file = await prepare(original);
+        } catch (problem) {
+          setError(`${original.name}: ${problem instanceof Error ? problem.message : "Datei nicht lesbar."}`);
+          continue;
+        }
+      }
       const mimeType = typeOf(file);
       try {
-        const prepared = await prepareUpload({ projectId, kind, name: file.name.slice(-200), size: file.size, mimeType });
+        const prepared = await prepareUpload({ projectId, kind, roomId, name: file.name.slice(-200), size: file.size, mimeType });
         if (!prepared.ok) { setError(`${file.name}: ${prepared.error}`); continue; }
         const response = await fetch(prepared.uploadUrl, { method: "PUT", body: file, headers: { "content-type": mimeType } }).catch(() => null);
         if (!response?.ok) {
@@ -33,7 +48,8 @@ export function FileSection({ projectId, kind, title, hint, files, onChange, dis
           setError(`${file.name} konnte nicht hochgeladen werden.`);
           continue;
         }
-        onChange((current) => [...current, { id: prepared.fileId, kind, name: file.name, mime_type: mimeType, url: URL.createObjectURL(file) }]);
+        count++;
+        onChange((current) => [...current, { id: prepared.fileId, kind, room_id: roomId, name: file.name, mime_type: mimeType, url: URL.createObjectURL(file) }]);
       } catch {
         setError(`${file.name} konnte nicht hochgeladen werden. Prüfe deine Verbindung.`);
       }
@@ -52,7 +68,7 @@ export function FileSection({ projectId, kind, title, hint, files, onChange, dis
         {!disabled && (
           <>
             <input ref={input} type="file" multiple={kind !== "druckmotiv"} className="sr-only" tabIndex={-1} aria-label={`${title}: Dateien wählen`}
-              accept={kind === "druckmotiv" ? ".jpg,.jpeg,.png,.webp" : ".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf"}
+              accept={accept ?? (kind === "druckmotiv" ? ".jpg,.jpeg,.png,.webp" : ".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf")}
               onChange={(event) => { if (event.target.files?.length) void upload(event.target.files); }} />
             <Button variant="secondary" disabled={busy} onClick={() => input.current?.click()} aria-label={`${title} hochladen`}>
               <Upload size={17} aria-hidden /> {busy ? "Lädt …" : "Hochladen"}

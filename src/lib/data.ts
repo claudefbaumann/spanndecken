@@ -7,7 +7,7 @@ import {
   catalogItemSchema, priceBasisSchema, projectConfigSchema, projectStatuses, settingsSchema, type PriceBasis,
 } from "@/lib/domain/types";
 
-export const fileKinds = ["grundriss", "bestand", "einbauten", "druckmotiv"] as const;
+export const fileKinds = ["grundriss", "bestand", "einbauten", "druckmotiv", "vermessung"] as const;
 export type FileKind = (typeof fileKinds)[number];
 
 export const requireUser = cache(async () => {
@@ -60,7 +60,7 @@ const projectSchema = z.object({
   updated_at: z.string(),
 });
 
-export type ProjectFile = { id: string; kind: FileKind; name: string; mime_type: string; url: string | null };
+export type ProjectFile = { id: string; kind: FileKind; name: string; mime_type: string; room_id: string | null; url: string | null };
 
 export async function getProject(id: string) {
   const { supabase, user } = await requireUser();
@@ -76,7 +76,7 @@ export async function getProject(id: string) {
 export async function getProjectFiles(projectId: string): Promise<ProjectFile[]> {
   const { supabase } = await requireUser();
   const { data, error } = await supabase
-    .from("project_files").select("id, kind, name, mime_type, path").eq("project_id", projectId).order("created_at");
+    .from("project_files").select("id, kind, name, mime_type, room_id, path").eq("project_id", projectId).order("created_at");
   if (error) throw new Error("Dateien konnten nicht geladen werden", { cause: error });
   if (data.length === 0) return [];
   const { data: signed } = await supabase.storage.from("projektdateien").createSignedUrls(data.map((f) => f.path), 3600);
